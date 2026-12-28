@@ -56,4 +56,5 @@ const NOSE = { EUM: eum,
   'ITX-새마을': saemaeul,
   'ITX-청춘': youth,
   'ITX-마음': maum,
+  KTX: sancheon({ body: hex(0xf2f4f6), low: hex(0xd3d8dd), cap: hex(0xc9d0d6), top: hex(0x2f45a8) }), SRT: sancheon({ body: hex(0xf0ead9), low: hex(0x878b95), cap: hex(0xf0ead9), top: hex(0x351a3a), line: hex(0x4a1c4f) })
 };
