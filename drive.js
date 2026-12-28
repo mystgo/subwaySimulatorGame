@@ -125,7 +125,7 @@ function announce() { // 이번 역, 내리실 문, 갈아타는 곳
 }
 function doorAction() {
   if (!D) return; const S = D.i < D.to ? target() : 0;
-  if (D.st === 'dwell') { if (D.wait > 0) return say('승객이 타고 내리는 중입니다.', false); if (D.i >= D.to) return finishDrive(); D.st = 'run'; D.dep0 = D.t; D.due = D.dep + D.plan; Snd.door(); D.shown = -1; say('출입문이 닫혔습니다. 출발하세요.', false); return; }
+  if (D.st === 'dwell') { if (D.i >= D.to) return finishDrive(); if (D.wait > 0) return say('승객이 타고 내리는 중입니다.', false); D.st = 'run'; D.dep0 = D.t; D.due = D.dep + D.plan; Snd.door(); D.shown = -1; say('출입문이 닫혔습니다. 출발하세요.', false); return; }
   if (D.v > .05) return say('열차가 완전히 멈춘 뒤에 열 수 있습니다.', false);
   const e = D.d - S;
   if (Math.abs(e) <= D.sp.tol) return arrive(e);
@@ -136,7 +136,7 @@ function arrive(e) {
   const late = D.t - D.due, m = D.r.main, a = Math.abs(e);
   const s1 = clamp(40 * (1 - Math.max(0, a - .3) / D.sp.tol), 0, 40) * (D.redo ? .4 : 1), tl = m ? 60 : 15, s2 = clamp(30 * (1 - (Math.max(0, late < 0 ? -late - 45 - D.plan * .08 : late - tl) / (m ? 400 : 90))), 0, 30), s3 = clamp(30 - D.jerk * 3 - D.over * 1.5 - D.eb * 12, 0, 30);
   D.i++; const sc = Math.round(s1 + s2 + s3); D.log.push({ n: D.T.stn[D.i].n, e, late, sc, eb: D.eb, redo: D.redo, jerk: D.jerk, auto: D.usedAuto || D.auto }); D.st = 'dwell'; D.n = -5; D.v = 0; D.openT = 0; Snd.air(); D.wait = Math.min(D.sp.dwell, m ? 25 : 15); D.dep = D.t + D.wait + 8; D.jerk = D.over = D.eb = D.redo = 0; D.usedAuto = false; Snd.door(); planLeg();
-  say(D.i >= D.to ? `종착역 ${D.T.stn[D.i].n}에 도착했습니다. ${sc}점` : `${D.T.stn[D.i].n} 정차 ${sc}점 · 오차 ${(a * 100).toFixed(0)}cm`, false); if (D.i >= D.to) D.wait = 3;
+  say(D.i >= D.to ? `종착역 ${D.T.stn[D.i].n}에 도착했습니다. ${sc}점` : `${D.T.stn[D.i].n} 정차 ${sc}점 · 오차 ${(a * 100).toFixed(0)}cm`, false); if (D.i >= D.to) { D.wait = 12; D.fast = 1; } // 종착역: 모두 내릴 시간을 준다
 }
 const saveDrive = () => D && { r: D.r.id, dir: D.dir, from: D.i, to: D.to, clock: D.t, idx: D.T.trip.idx, wx: D.wx };
 function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }; endDrive(); showResult(r, dir, L, o); }
@@ -146,12 +146,12 @@ function step(dt) {
   const S = target(), rem = S - D.d;
   if (D.st === 'back') { D.d -= Math.min(1.4, Math.max(.15, -rem)) * dt; if (D.d <= S + .2) { D.st = 'run'; arrive(D.d - S); } return; }
   let want;
-  if (D.auto) { D.usedAuto = true; const k = (D.d + EXT) / STEP - D.p0, i = clamp(Math.floor(k), 0, D.prof.length - 2), bb = sp.b * .55, near = Math.sqrt(Math.max(0, 2 * bb * (rem - .02))), look = D.prof[Math.min(D.prof.length - 1, i + 1 + Math.floor(D.v * .4 / STEP))], vt = Math.min(rem < 1200 ? near : 999, D.prof[i], look + (rem < 100 ? 99 : 0)), next = D.prof[i + 1];
+  if (D.auto) D.usedAuto = true; if (D.auto && !D.eb1) { const k = (D.d + EXT) / STEP - D.p0, i = clamp(Math.floor(k), 0, D.prof.length - 2), bb = sp.b * .55, near = Math.sqrt(Math.max(0, 2 * bb * (rem - .02))), look = D.prof[Math.min(D.prof.length - 1, i + 1 + Math.floor(D.v * .4 / STEP))], vt = Math.min(rem < 1200 ? near : 999, D.prof[i], look + (rem < 100 ? 99 : 0)), next = D.prof[i + 1];
     want = clamp((vt - D.v) * 1.1 - (vt < D.prof[i] - .01 || rem < 60 || next < D.prof[i] - .01 ? bb : 0), -sp.b, accel(D.v, 5)); if (rem < .6 && D.v < .8) want = -D.v * 1.5;
     D.n = want > .03 ? clamp(Math.ceil(want / Math.max(.02, accel(D.v, 5)) * 5), 1, 5) : want < -.03 ? -clamp(Math.ceil(-want / sp.b * 7), 1, 7) : 0;
     if (D.v < .12 && rem < 1) { D.v = 0; return doorAction(); }
   } else { const n = D.eb1 ? -8 : D.n; want = n > 0 ? accel(D.v, n) : n === 0 ? 0 : (n === -8 ? -sp.b * 1.35 : sp.b * n / 7) * (WX[D.wx].brake || 1); want -= .004 + D.v * D.v * 6e-6; }
-  const pa = D.acc, lag = D.auto ? .25 : .55; D.acc += (want - D.acc) * Math.min(1, dt / lag);
+  const pa = D.acc, lag = D.auto && !D.eb1 ? .25 : .55; D.acc += (want - D.acc) * Math.min(1, dt / lag);
   const nv = D.v + D.acc * dt; if (nv <= 0) { if (D.v > .15 || D.v > 0 && Math.abs(D.acc) > .55) D.jerk += Math.abs(D.acc) > .6 ? .8 : 0; D.v = 0; D.acc = 0; if (D.eb1) { D.eb1 = false; D.n = -7; } } else D.v = nv; D.d += D.v * dt;
   if (Math.abs(D.acc - pa) / dt > 1.1 && !D.auto) D.jerk += dt * 1.2;
   // 과속 감시
@@ -176,7 +176,7 @@ function render(el) {
   for (const g of X.chunks.values()) g.position.set(g.userData.x - og.x, 0, -(g.userData.y - og.y));
   for (const [i, g] of X.chunks) { const z = Math.abs((i + .5) * CH - camD) - 50, lv = z < [30, 60, 90][X.q], tv = z < [60, 120, 220][X.q], u = g.userData; if (u.lv === lv && u.tv === tv) continue; u.lv = lv; u.tv = tv; for (const o of g.children) { if (o.userData.sl) o.geometry = lv ? X.sleeper : X.sleeper0; else if (o.userData.tu) o.visible = tv; } }
   // 출입문과 승객
-  const dw = D.st === 'dwell'; if (dw) D.openT += el; { const w = Math.min(1, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(T.stn[Math.min(D.i, T.stn.length - 1)].n))); if (D.ld == null) D.ld = w; else if (dw && D.openT > 2) D.ld += (w - D.ld) * Math.min(1, el * .25); } /* 문이 열려 있는 동안 승객 수가 바뀐다 */ D.open = clamp(D.open + (dw ? 1 : -1) * el * .55, 0, 1); const cur = T.all.indexOf(T.stn[D.i]);
+  const dw = D.st === 'dwell'; if (dw) D.openT += el; { const w = Math.min(1, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(T.stn[Math.min(D.i, T.stn.length - 1)].n))); if (D.ld == null) D.ld = w; if (atEnd()) { if (!D.off) planOff(); } else if (dw && D.openT > 2) D.ld += (w - D.ld) * Math.min(1, el * .25); } /* 문이 열려 있는 동안 승객 수가 바뀐다 */ D.open = clamp(D.open + (dw ? 1 : -1) * el * .55, 0, 1); const cur = T.all.indexOf(T.stn[D.i]);
   for (const g of X.chunks.values()) { for (const m of g.userData.doors) moveDoors(m, m.userData.s === cur && m.userData.side === T.side ? D.open : 0); }
   if (X.sigDirty || (D.fc = (D.fc || 0) + 1) % 10 === 0) { X.sigDirty = 0; lightSignals(T); }
   // 열차
@@ -215,8 +215,18 @@ function pipTick(el) { // 운전 화면 구석의 작은 모니터: 1초에 몇 
   D.pv = D.cam; D.cam = 5; D.car = D.pc; X.cam = c; try { render(0); } finally { X.cam = main; D.cam = D.pv; D.pv = null; D.car = car; } }
 function pipDraw(c) { const cv = $('#pip canvas'), k = Math.min(devicePixelRatio || 1, 1.5), src = GLX.ren.domElement, w = Math.min(src.width, Math.round((cv.clientWidth || 180) * k)), h = Math.min(src.height, Math.round((cv.clientHeight || 120) * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } renderPip(c, w, h); const g = cv.getContext('2d'); g.drawImage(src, 0, src.height - h, w, h, 0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.1)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1.3); }
 function cctvHud() {
-  $('#pip').hidden = !pipOn(); if (pipOn()) { const r = GLX && GLX.model ? riderCount(GLX.model.own[D.pc], D.pc) : 0; $('#pip b').textContent = `${D.pc + 1}호차`; $('#pip span').innerHTML = `${r}명<br>${crowdName(D.ld ?? .5, D.r.main)}`; }
-  const on = D.cam === 5, box = $('#cctv'); box.hidden = !on; $('#drive').dataset.cam = D.cam; if (!on) return; const L = cctvTiles(); box.dataset.n = L.length; [...box.querySelectorAll('button')].forEach((b, i) => { const t = L[i]; b.hidden = !t; if (!t) return; const r = riderCount(GLX.model.own[t.car], t.car); b.children[0].textContent = `${t.car + 1}호차 카메라 ${t.end + 1}`; b.children[1].textContent = `${hms(D.t)} · 승객 ${r}명 · ${crowdName(D.ld ?? .5, D.r.main)}`; b.setAttribute('aria-label', `${t.car + 1}호차 ${D.big ? '작게' : '크게'} 보기`); }); }
+  $('#pip').hidden = !pipOn(); if (pipOn()) { const r = GLX && GLX.model ? aboard(D.pc) : 0; $('#pip b').textContent = `${D.pc + 1}호차`; $('#pip span').innerHTML = `${r}명<br>${loadName(D.pc)}`; }
+  const on = D.cam === 5, box = $('#cctv'); box.hidden = !on; $('#drive').dataset.cam = D.cam; if (!on) return; const L = cctvTiles(); box.dataset.n = L.length; [...box.querySelectorAll('button')].forEach((b, i) => { const t = L[i]; b.hidden = !t; if (!t) return; const r = aboard(t.car); b.children[0].textContent = `${t.car + 1}호차 카메라 ${t.end + 1}`; b.children[1].textContent = `${hms(D.t)} · 승객 ${r}명 · ${loadName(t.car)}`; b.setAttribute('aria-label', `${t.car + 1}호차 ${D.big ? '작게' : '크게'} 보기`); }); }
+// ---------- 종착역 하차 ----------
+const atEnd = () => D.st === 'dwell' && D.i >= D.to;
+function planOff() { // 가까운 문으로 줄을 서서 내리는 차례를 정한다
+  D.off = []; let mx = 0; const gap = D.r.main ? .55 : .7, s = -D.T.side; GLX.model.own.forEach((o, i) => { const n = riderCount(o, i), q = new Map(); D.off[i] = o.riders.slice(0, n).map(p => { const z = o.dz.reduce((a, b) => Math.abs(b - p.z) < Math.abs(a - p.z) ? b : a, o.dz[0]); return { p, z, l: Math.abs(z - p.z) }; }).sort((a, b) => a.l - b.l).map(e => { const { p, z } = e, k = q.get(z) || 0, g = p.q < .5 ? -1 : 1; q.set(z, k + 1); const side = (k % 2 - .5) * .5, Q = [[p.x, p.z], [clamp(p.x, -.3, .3), p.z], [side * .8, z + side], [s * 1.75, z + side], [s * (2.7 + p.q * .7), z + side + g * .8], [s * (2.7 + p.q * .7), z + side + g * 26]]; let len = 0; for (let j = 0; j < 3; j++) len += Math.hypot(Q[j + 1][0] - Q[j][0], Q[j + 1][1] - Q[j][1]); const v = 1.15, out = Math.max(1.6 + k * gap, 1.6 + len / v); p.off = { Q, v, t0: out - len / v, out }; mx = Math.max(mx, out); return p; }); });
+  D.wait = Math.max(D.wait, Math.min(30, mx + 1 - D.openT)); }
+function offPos(p) { // 내리는 승객의 지금 위치. 다 걸어가면 null
+  let t = D.openT - p.off.t0; const Q = p.off.Q; if (t <= 0) return { x: p.x, z: p.z, r: p.r, k: p.stand, y: p.y }; for (let i = 0; i < Q.length - 1; i++) { const [a, b] = [Q[i], Q[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), T = l / p.off.v; if (t < T) { const f = t / T; return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, r: Math.atan2(b[0] - a[0], b[1] - a[1]), k: 'walk', y: FL - (i > 2 ? .05 : 0) }; } t -= T; } return null; }
+const aboard = i => D.off ? D.off[i].filter(p => D.openT < p.off.out).length : riderCount(GLX.model.own[i], i);
+const leftOn = () => D.off ? D.off.reduce((a, L, i) => a + aboard(i), 0) : 0;
+const loadName = i => { if (!D.off) return crowdName(D.ld ?? .5, D.r.main); const n = aboard(i); return n ? '내리는 중' : '모두 내림'; };
 const X_cl = () => D.sp.L / D.sp.cars;
 function platPos() { // 승강장 시점: 서 있는 역이거나 곧 들어갈 역
   const T = D.T, h = D.sp.L / 2, near = D.st !== 'run' || D.i >= D.to ? D.i : D.d - (T.stn[D.i].d + h) < 260 ? D.i : D.i + 1; return T.stn[near].d + h - (D.r.main ? 34 : 24); }
