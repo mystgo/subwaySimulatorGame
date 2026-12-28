@@ -8,4 +8,4 @@ for f in fs:
     i=z.index(min(z));B[i].append(f);z[i]+=os.path.getsize(f)
 H='window.KP=window.KP||{};'
 for i,b in enumerate(B): open(f'assets/pack{i}.js','w').write(H+''.join(f'KP.{os.path.basename(f)[:-5]}="{base64.b64encode(open(f,"rb").read()).decode()}";\n' for f in b))
-open('assets/people.js','w').write(H+'KP.people='+J('assets/people.json')+';KP.mesh='+open('assets/people_mesh.json').read().strip()+';')
+open('assets/crowd.js','w').write(H+'KP.people='+J('assets/people.json')+';KP.mesh='+open('assets/people_mesh.json').read().strip()+';')

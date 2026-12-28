@@ -1,23 +1,12 @@
 import bpy,sys,os,json,struct,numpy as np
 from mathutils import Matrix
 from PIL import Image
-name=sys.argv[sys.argv.index('--')+1]; LOD=int(os.environ.get('TRI','4200')); OUT='ppl/' if LOD>2000 else 'ppl_lo/'; os.makedirs(OUT,exist_ok=True); g='f' if 'Female' in name else 'm'
+name=sys.argv[sys.argv.index('--')+1]; LOD=int(os.environ.get('TRI','4200')); OUT='ppl2/' if LOD>2000 else 'ppl2_lo/'; os.makedirs(OUT,exist_ok=True); SRC={'Crew_Female':'Business_Female_03','Crew_Male':'Pilot_Male_01'}.get(name,name); g='f' if 'Female' in name else 'm'
 B=['Pelvis','Spine','Spine1','Spine2','Neck','Head','L Clavicle','L UpperArm','L Forearm','L Hand','L Finger1','R Clavicle','R UpperArm','R Forearm','R Hand','R Finger1','L Thigh','L Calf','L Foot','L Toe0','R Thigh','R Calf','R Foot','R Toe0']
 PAR=[-1,0,1,2,3,4,3,6,7,8,9,3,11,12,13,14,0,16,17,18,0,20,21,22]
 def load(f): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath='rb/'+f)
 def arm(): return next(o for o in bpy.data.objects if o.type=='ARMATURE')
-CL=[('walk',f'{g}_walk_neutral',16,1,33),('idle',f'{g}_idle_neutral_01',20,1,351),('look',f'{g}_idle_look_around_01',20,1,None),('phone',f'{g}_cell_phone_textmessage',20,.25,.75),('sit',f'{g}_sit_chair_idle_neutral_01',2,1,40)]
-anim={}
-for k,f,n,a,b in CL:
-    load(f+'.max.fbx'); A=arm(); S=bpy.context.scene; act=[x for x in bpy.data.actions if x.name.startswith('Bip01|')][0]; f0,f1=act.frame_range
-    if b is None: b=f1
-    if a<1: a,b=f0+(f1-f0)*a,f0+(f1-f0)*b
-    fr=[]
-    for i in range(n):
-        t=a+(b-a)*i/n; S.frame_set(int(t),subframe=t%1); W=A.matrix_world
-        fr.append([np.array((W@A.pose.bones['Bip01 '+q].matrix)) for q in B])
-    anim[k]=(np.array(fr),(b-a)/30)
-load(name+'.fbx'); A=arm(); W=A.matrix_world; rest=np.array([np.array(W@A.data.bones['Bip01 '+q].matrix_local) for q in B])
+load(SRC+'.fbx'); A=arm(); W=A.matrix_world; rest=np.array([np.array(W@A.data.bones['Bip01 '+q].matrix_local) for q in B])
 M=next(o for o in bpy.data.objects if o.type=='MESH'); bpy.context.view_layer.objects.active=M
 # 뼈 합치기
 def tgt(n):
@@ -53,27 +42,30 @@ for t in order:
 # 동작: 세계 회전만 가져와 이 사람의 뼈 길이로 다시 세운다
 def rot(m): r=m[:3,:3].copy(); return r/np.linalg.norm(r,axis=0)
 ri=[np.linalg.inv(np.block([[rot(r),r[:3,3:4]],[np.zeros((1,3)),np.ones((1,1))]])) for r in rest]; off=[None if p<0 else (ri[p]@rest[i][:,3])[:3] for i,p in enumerate(PAR)]
-clips={};rows=[]
-for k,(F,dur) in anim.items():
-    clips[k]=[len(rows),len(F),round(dur,3)]; sc=rest[0][2,3]/anim['idle'][0][0][0][2,3]; base=F[:,0,:3,3].mean(0)
-    for fr in F:
-        T=[];row=[]
-        for i,p in enumerate(PAR):
-            t=np.eye(4); t[:3,:3]=rot(fr[i])
-            if p<0: q=fr[0][:3,3]; t[:3,3]=[(q[0]-(q[0] if k=='walk' else base[0]))*sc,(q[1]-(q[1] if k=='walk' else base[1]))*sc,q[2]*sc]
-            else: t[:3,3]=(T[p]@np.append(off[i],1))[:3]
-            T.append(t); row.append((t@ri[i])[:3])
-        rows.append(row)
-R=np.array(rows)
-# Blender(z위, -y앞) → three(y위, +z앞): (x,z,-y)
-C=np.array([[1,0,0],[0,0,1],[0,-1,0]],float); P=np.array(P)@C.T; Nn=np.array(Nn)@C.T; R4=np.zeros_like(R); R4[...,:3]=C@R[...,:3]@C.T; R4[...,3]=R[...,3]@C.T
+C=np.array([[1,0,0],[0,0,1],[0,-1,0]],float); P=np.array(P)@C.T; Nn=np.array(Nn)@C.T
+OFF=np.array([[0,0,0] if o is None else C@o for o in off]); RI=np.array([np.hstack([C@r[:3,:3]@C.T,(C@r[:3,3])[:,None]]) for r in ri]); H0=float(rest[0][2,3])
+# 휴대폰: '휴대폰 보기' 자세에서 얼굴을 향하도록 오른손에 쥐여 준다. 25번째 뼈(24)에 묶어 다른 동작에서는 숨긴다
+Z=np.load('clips.npz'); rs=json.load(open('clips.json'))[g]['phone'][0]+4; Q=Z[g+'q'][rs]; pp=Z[g+'p'][rs]*H0
+def q2(q): w,x,y,z=q; return np.array([[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]])
+T=[]
+for i,p in enumerate(PAR): R_=q2(Q[i]); T.append((R_,pp if p<0 else T[p][0]@OFF[i]+T[p][1]))
+hand,fing,head,lh=T[14][1],T[15][1],T[5][1]+np.array([0,.08,.08]),T[9][1]; print('손',hand.round(2),fing.round(2),'왼손',lh.round(2),'머리',head.round(2))
+ce=hand+(fing-hand)*1.05; n=head-ce; n/=np.linalg.norm(n); ce=ce+n*.022; up=np.array([0,1.,0])-n*n[1]; up/=np.linalg.norm(up); rt=np.cross(up,n)
+im=np.asarray(Image.open('ppl/'+(name if not name.startswith('Crew') else SRC if g=='f' else 'Business_Male_01')+'.webp').convert('RGBA'),float); L_=im[...,:3].sum(2)+(im[...,3]<250)*999; from numpy.lib.stride_tricks import sliding_window_view as sw; W_=sw(L_[4:760,4:760],(7,7))[::4,::4].mean((2,3)); yy,xx=np.unravel_index(W_.argmin(),W_.shape); pu=((xx*4+7.5)/1152,(yy*4+7.5)/768)
+R_h,t_h=T[14]; M_=np.hstack([R_h@RI[14][:,:3],(R_h@RI[14][:,3]+t_h)[:,None]]); inv=np.linalg.inv(np.vstack([M_,[0,0,0,1]]))
+for nn,u_,v_,d_,hu,hv in ((n,rt,up,.004,.036,.075),(-n,-rt,up,.004,.036,.075),(rt,up,n,.036,.075,.004),(-rt,-up,n,.036,.075,.004),(up,n,rt,.075,.004,.036),(-up,-n,rt,.075,.004,.036)):
+    b0=len(P)
+    for a_,b_ in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        w=ce+nn*d_+u_*a_*hu+v_*b_*hv; P=np.vstack([P,(inv@np.append(w,1))[:3]]); Nn=np.vstack([Nn,inv[:3,:3]@nn]); U.append(pu); J.append([24,0,0,0]); Wt.append([255,0,0,0])
+    I+=[b0,b0+1,b0+2,b0,b0+2,b0+3]
 buf=b''.join([(P/2.4*32767).round().astype('<i2').tobytes(),(np.array(U)*65535).round().astype('<u2').tobytes(),(Nn*127).round().astype('i1').tobytes(),np.array(J,'u1').tobytes(),np.array(Wt).clip(0,255).astype('u1').tobytes()])
-buf+=b'\0'*(-len(buf)%2)+np.array(I,'<u2').tobytes()+(R4/2.4*32767).round().clip(-32767,32767).astype('<i2').tobytes()
-open(OUT+name+'.bin','wb').write(buf); json.dump({'n':name,'g':g,'v':len(P),'i':len(I),'sol':nsol,'rows':len(rows),'clips':clips,'len':len(buf)},open(OUT+name+'.json','w'))
+buf+=b'\0'*(-len(buf)%2)+np.array(I,'<u2').tobytes()
+open(OUT+name+'.bin','wb').write(buf); json.dump({'n':name,'g':g,'v':len(P),'i':len(I),'h0':H0,'off':OFF.round(5).tolist(),'ri':RI.round(5).tolist(),'len':len(buf)},open(OUT+name+'.json','w'))
+if not name.startswith('Crew') or LOD<2000: print('OK',name,len(I)//3,len(P)); sys.exit()
 im=Image.new('RGBA',(1152,768),(128,110,100,255))
 for s,k in ((0,'body'),(1,'head'),(2,'opacity')):
     f=[q for q in pre if k in q]
     if not f: print('no',k); continue
     t=Image.open('rb/'+f[0]); t=t.convert('RGBA') if s==2 else t.convert('RGB').convert('RGBA'); x,y,w,h=RECT[s]; im.paste(t.resize((w,h),Image.LANCZOS),(x,y))
 im.save(OUT+name+'.webp',quality=84,method=6)
-print('OK',name,tris,len(I)//3,len(P),len(buf),os.path.getsize(OUT+name+'.webp'),clips,R4[...,1,3].min(),P.min(0),P.max(0))
+print('OK',name,len(I)//3,len(P))

@@ -121,7 +121,7 @@ th,td{text-align:right;padding:5px 4px;border-top:1px solid var(--rule)}th:first
 #acts button{background:linear-gradient(#ffffff,#d4dadb);color:#1d2322;border:2px solid #0003}#acts #horn{background:linear-gradient(#ffb347,#e2791b);color:#241203}#acts #door{background:linear-gradient(#58d38a,#17935a);color:#04200f}#acts #door.ready{background:linear-gradient(#ffe066,#ffb400);color:#1d2322}
 #lever{background:linear-gradient(90deg,#0d1110,#1c2422);border:2px solid var(--ac)}#grip{background:var(--c)}
 #notches i:nth-child(-n+8){color:#ffb199}#notches i:nth-child(9){color:#e8efec}
-#cars{position:absolute;left:50%;top:92px;transform:translateX(-50%);display:flex;gap:8px;align-items:center}#cars[hidden]{display:none}#cars button{background:#2378d8;color:#fff;font-weight:700;min-height:44px}#cars b{background:#111716d9;border-radius:6px;padding:9px 14px;white-space:nowrap}
+#cars{position:absolute;left:50%;top:92px;transform:translateX(-50%);display:flex;gap:8px;align-items:center}#cars[hidden]{display:none}#walk{position:absolute;left:16px;bottom:calc(272px + var(--gh,0px));display:flex;flex-direction:column;gap:8px}#walk[hidden]{display:none}#walk button{background:#2378d8;color:#fff;font-weight:700;min-height:52px;min-width:104px;touch-action:none;user-select:none;-webkit-user-select:none}#cars button{background:#2378d8;color:#fff;font-weight:700;min-height:44px}#cars b{background:#111716d9;border-radius:6px;padding:9px 14px;white-space:nowrap}
 @media(max-width:820px),(max-height:760px){
  #tools{display:grid;grid-template-columns:1fr;justify-items:end}#tools [data-a=menu]{display:flex}#tools:not(.open) button:not([data-a=cam]):not([data-a=menu]){display:none}
  #tools.open{grid-template-columns:1fr 1fr;justify-items:stretch;background:#111716e6;padding:8px;border-radius:12px;z-index:4}
@@ -181,3 +181,4 @@ html,body{overscroll-behavior:none}
 #pip span{bottom:6px;line-height:1.25}
 @supports(color:color-mix(in srgb,red,blue)){#desk{background:linear-gradient(var(--dk),#14181a)}#grip{background:repeating-linear-gradient(90deg,#0000 0 5px,#0005 5px 7px),linear-gradient(#5b6366,#23282a 30%,#101314 70%,#2c3234)}}
 @media(max-height:560px){#deskbg{display:none}#desk{background:none}#desk>#gauge,#desk>#acts,#desk>#lever{position:absolute}#gauge{border-radius:10px;background:linear-gradient(#ffffff2e,#0000 12%,#0006),var(--dk);border-color:#23292b}}
+@media(max-width:820px){#walk{left:12px;top:142px;bottom:auto}#walk button{min-width:92px;min-height:48px}}@media(max-height:560px){#walk{left:16px;top:64px;bottom:auto}}
