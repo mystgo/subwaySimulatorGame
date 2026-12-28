@@ -18,6 +18,7 @@
 ## 구성
 
 - `sim.js` 노선·운행 계산과 지도, `drive.js` 3D 운전, `gfx.js` 재질·후처리·군중, `world.js` 풍경·승강장·날씨, `trains.js` 차량, `noses.js` KTX·ITX 등 간선 열차의 앞머리, `dash.js` 노선별 계기판(실제 운전대의 복제가 아니라 분위기를 참고한 디자인), `guide.js` 초보 안내와 연습 운전, `ui.js` 화면과 입력
+- `voice/` 안내 방송 녹음(노선별 묶음). 역이나 문구를 바꾸면 `tools/voice.py`로 다시 만든다. 녹음이 없는 문장은 기기의 음성 읽기로 대신한다
 - `routes.json` 59개 운행 계통(EPSG:5179 기준 이동 좌표, 미터), `map.json` 행정구역과 물길
 - `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` 앱 설치와 오프라인 실행
 - `tools/` 데이터 가공 스크립트

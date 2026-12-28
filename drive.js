@@ -108,7 +108,7 @@ async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[d
   { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); T.g2 = r.main ? 2.3 : 2.05; T.side = r.main || r.k === '1' ? -1 : 1; // 한국철도는 좌측, 서울 지하철은 우측 통행
   const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, mt: 0, bank: 0, pitch: 0, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
-  planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined;
+  planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
   $('#lesson').hidden = true; if (!auto && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = gset.pip ?? !D.lesson; hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
 }
