@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한국 철도 시뮬레이터</title>
+<meta name="description" content="한국 지도 위에서 서울 1~9호선과 수도권 전철, KTX, SRT, ITX-새마을, 무궁화호가 달리는 철도 시뮬레이터. 3D 운전실에서 직접 운전합니다.">
+<meta name="theme-color" content="#1557a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="철도 시뮬">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>한국 철도 시뮬레이터</h1>
+    <button id="install" hidden>앱 설치</button>
+    <div id="clock" aria-label="게임 시각">--:--:--</div>
+    <div id="speeds" role="group" aria-label="시간 빠르기"><span>시간 빠르기</span>
+      <button data-x="0">정지</button><button data-x="1">1배</button><button data-x="10" class="on">10배</button><button data-x="60">60배</button>
+    </div>
+  </header>
+  <main>
+    <section id="mapbox" aria-label="철도 지도">
+      <canvas id="base"></canvas><canvas id="live"></canvas><canvas id="text"></canvas>
+      <div id="count"></div>
+      <div id="views"><button data-v="korea">전국</button><button data-v="seoul">수도권</button><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div>
+      <p id="load">선로를 불러오는 중…</p>
+    </section>
+    <aside id="panel">
+      <form id="find"><input id="q" type="search" placeholder="역 이름 찾기" autocomplete="off" aria-label="역 이름 찾기"></form>
+      <div id="body"></div>
+    </aside>
+  </main>
+</div>
+<div id="drive" hidden>
+  <canvas id="gl"></canvas>
+  <canvas id="glass"></canvas>
+  <svg id="cab" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#0c1011"/><stop offset=".7" stop-color="#262d2e"/><stop offset="1" stop-color="#0b0e0f"/></linearGradient><linearGradient id="tp" y1="0" y2="1" x2="0"><stop offset="0" stop-color="#0d1112"/><stop offset="1" stop-color="#2a3233"/></linearGradient></defs>
+    <g id="wiper"><path d="M497 640 L498 190 L502 190 L503 640Z" fill="#0a0d0e"/><path d="M503.5 150 L506 150 L506 430 L503.5 430Z" fill="#15191a"/></g>
+    <path d="M0 0H1000V600H0Z M44 600 L62 84 Q66 44 108 42 L892 42 Q934 44 938 84 L956 600Z" fill="url(#tp)" fill-rule="evenodd"/>
+    <path d="M44 600 L62 84 Q66 44 108 42 L892 42 Q934 44 938 84 L956 600" fill="none" stroke="#050708" stroke-width="7"/><path d="M50 600 L68 86 Q72 50 110 48 L890 48 Q928 50 932 86 L950 600" fill="none" stroke="#59676a" stroke-width="1.5" opacity=".6"/>
+    <path d="M70 50 L330 50 L120 600 L48 600Z" fill="#fff" opacity=".025"/>
+  </svg>
+  <div id="cctv" hidden><canvas></canvas><button data-t="0"><b></b><span></span><i>REC</i></button><button data-t="1"><b></b><span></span><i>REC</i></button><button data-t="2"><b></b><span></span><i>REC</i></button><button data-t="3"><b></b><span></span><i>REC</i></button></div>
+  <div id="pip" hidden><button aria-label="CCTV 크게 보기"><canvas></canvas><i>REC</i><b></b><span></span></button><button data-c="-1" aria-label="앞칸">‹</button><button data-c="1" aria-label="뒤칸">›</button></div>
+  <div id="sign"></div>
+  <div id="warn" role="status"></div>
+  <div id="caption"></div>
+  <div id="guide" role="status" hidden></div>
+  <div id="lesson" role="dialog" aria-label="연습 운전 설명" hidden></div>
+  <div id="tools"><button data-a="cam" style="--b:#2378d8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 100-8 4 4 0 000 8"/></svg><span>시점</span></button><button data-a="cctv" style="--b:#c2256b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l13 4-2 6L2 12zM7 14v6H3M17 12l4 1"/></svg><span>CCTV</span></button><button data-a="menu" style="--b:#4a5b66" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>메뉴</span></button><button data-a="fast" style="--b:#e2791b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l8 6-8 6zM12 6l8 6-8 6z"/></svg><span>1배속</span></button><button data-a="auto" style="--b:#17935a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7zM8 12l3 3 5-6"/></svg><span>자동 운전</span></button><button data-a="guide" style="--b:#b98500"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v1"/></svg><span>안내</span></button><button data-a="sound" style="--b:#7a4fc4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c2 2 2 4 0 6M18 6c4 4 4 8 0 12"/></svg><span>소리 끄기</span></button><button data-a="quit" style="--b:#d13a30"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg><span>나가기</span></button></div>
+  <div id="cars" hidden><button data-c="-1">‹ 앞칸</button><b></b><button data-c="1">뒤칸 ›</button></div>
+  <div id="desk">
+    <canvas id="gauge" role="img" aria-label="계기판"></canvas>
+    <div id="info"></div>
+    <div id="acts"><button id="door">출입문 닫기</button><button id="horn">기적</button></div>
+    <div id="lever" role="slider" tabindex="0" aria-label="주간 제어기" aria-valuemin="-8" aria-valuemax="5" aria-valuenow="0"><div id="notches"></div><div id="grip"></div><div id="want" hidden></div></div>
+  </div>
+</div>
+<div id="modal" hidden></div>
+<div id="wait" role="status" hidden><p>3D 풍경과 사람을 불러오는 중 <b>0%</b></p></div>
+<script>
+// 문제가 생기면 빈 화면 대신 이유를 보여 준다
+function oops(t, e) { var p = document.getElementById('load'); if (!p) return; p.textContent = t; var s = document.createElement('small'), b = document.createElement('button'); s.textContent = String(e && e.message || e || ''); b.textContent = '다시 시도'; b.className = 'go'; b.onclick = function () { location.reload(); }; p.appendChild(s); p.appendChild(b); }
+window.addEventListener('error', function (e) { if (e.message) oops('이 브라우저에서 열지 못했습니다', e.message); });
+</script>
+<script src="sim.js"></script>
+<script src="gfx.js"></script>
+<script src="world.js"></script>
+<script src="trains.js"></script>
+<script src="drive.js"></script>
+<script src="dash.js"></script>
+<script src="guide.js"></script>
+<script src="ui.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

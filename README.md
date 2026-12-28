@@ -1,0 +1,39 @@
+# 한국 철도 시뮬레이터
+
+서울 1~9호선과 수도권 전철, KTX, SRT, ITX-새마을, 무궁화호를 지도에서 보고 3D 운전실에서 직접 운전하는 웹 게임입니다.
+
+**바로 하기:** https://mystgo.github.io/subwaySimulatorGame/
+
+## 앱으로 설치
+
+- 안드로이드·컴퓨터(크롬, 엣지): 화면 위쪽 **앱 설치** 버튼
+- 아이폰·아이패드(사파리): **공유 → 홈 화면에 추가**
+
+한 번 열면 지도는 인터넷 없이도 열립니다. 3D 운전은 한 번 해 본 뒤부터 인터넷 없이도 됩니다.
+
+## 직접 실행
+
+빌드 과정이 없는 정적 웹 게임입니다. 이 폴더에서 `python3 -m http.server` 를 실행하고 http://localhost:8000 을 엽니다.
+
+## 구성
+
+- `sim.js` 노선·운행 계산과 지도, `drive.js` 3D 운전, `gfx.js` 재질·후처리·군중, `world.js` 풍경·승강장·날씨, `trains.js` 차량, `dash.js` 노선별 계기판(실제 운전대의 복제가 아니라 분위기를 참고한 디자인), `guide.js` 초보 안내와 연습 운전, `ui.js` 화면과 입력
+- `routes.json` 59개 운행 계통(EPSG:5179 기준 이동 좌표, 미터), `map.json` 행정구역과 물길
+- `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` 앱 설치와 오프라인 실행
+- `tools/` 데이터 가공 스크립트
+- `data.js`, `assets/pack*.js`, `assets/people.js`는 `python3 tools/pack.py`가 json과 webp로 만든 묶음입니다. 자료를 바꾸면 다시 실행하고 `sw.js`의 `BIG` 번호를 올리세요. fetch가 막힌 뷰어에서도 열리게 하려고 `<script>`로 읽습니다.
+
+## 데이터 출처
+
+- 선로·역: © OpenStreetMap 기여자(ODbL), Overture Maps 2026-12-16 배포본, wantaekchoi/seoul-subway
+- 1~9호선 시간표: 서울 열린데이터광장, wantaekchoi/seoul-subway 가공본 (`timetable.json`, `tools/build_timetable.py`)
+- 행정구역: 통계청 SGIS(공공누리 제1유형), southkorea/southkorea-maps
+- three.js r128 (MIT)
+- 사람: Microsoft Rocketbox Avatar Library (MIT), 축소·재굽기 (`assets/p*.webp`, `people.*`)
+- 재질: ambientCG (CC0), 하늘: Poly Haven kloppenheim_06 (CC0)
+- 나무: ez-tree, Daniel Greenheck (MIT)로 만든 모형을 그림판으로 구움
+- 건물 외벽·자갈: Blender로 직접 제작 (`tools/assets/`)
+
+1~9호선 외 노선의 운행 시각과 모든 제한 속도는 게임용으로 계산한 값입니다.
+
+외부 자료의 라이선스 전문은 [NOTICES.md](NOTICES.md)에 있습니다.
