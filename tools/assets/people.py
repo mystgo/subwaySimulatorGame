@@ -51,7 +51,7 @@ T=[]
 for i,p in enumerate(PAR): R_=q2(Q[i]); T.append((R_,pp if p<0 else T[p][0]@OFF[i]+T[p][1]))
 hand,fing,head,lh=T[14][1],T[15][1],T[5][1]+np.array([0,.08,.08]),T[9][1]; print('손',hand.round(2),fing.round(2),'왼손',lh.round(2),'머리',head.round(2))
 ce=hand+(fing-hand)*1.05; n=head-ce; n/=np.linalg.norm(n); ce=ce+n*.022; up=np.array([0,1.,0])-n*n[1]; up/=np.linalg.norm(up); rt=np.cross(up,n)
-im=np.asarray(Image.open('ppl/'+(name if not name.startswith('Crew') else SRC if g=='f' else 'Business_Male_01')+'.webp').convert('RGBA'),float); L_=im[...,:3].sum(2)+(im[...,3]<250)*999; from numpy.lib.stride_tricks import sliding_window_view as sw; W_=sw(L_[4:760,4:760],(7,7))[::4,::4].mean((2,3)); yy,xx=np.unravel_index(W_.argmin(),W_.shape); pu=((xx*4+7.5)/1152,(yy*4+7.5)/768)
+im=np.asarray(Image.open('ppl/'+(name if name[:4] not in ('Crew','Poli','Fire') else SRC if g=='f' else 'Business_Male_01')+'.webp').convert('RGBA'),float); L_=im[...,:3].sum(2)+(im[...,3]<250)*999; from numpy.lib.stride_tricks import sliding_window_view as sw; W_=sw(L_[4:760,4:760],(7,7))[::4,::4].mean((2,3)); yy,xx=np.unravel_index(W_.argmin(),W_.shape); pu=((xx*4+7.5)/1152,(yy*4+7.5)/768)
 R_h,t_h=T[14]; M_=np.hstack([R_h@RI[14][:,:3],(R_h@RI[14][:,3]+t_h)[:,None]]); inv=np.linalg.inv(np.vstack([M_,[0,0,0,1]]))
 for nn,u_,v_,d_,hu,hv in ((n,rt,up,.004,.036,.075),(-n,-rt,up,.004,.036,.075),(rt,up,n,.036,.075,.004),(-rt,-up,n,.036,.075,.004),(up,n,rt,.075,.004,.036),(-up,-n,rt,.075,.004,.036)):
     b0=len(P)
@@ -61,7 +61,7 @@ for nn,u_,v_,d_,hu,hv in ((n,rt,up,.004,.036,.075),(-n,-rt,up,.004,.036,.075),(r
 buf=b''.join([(P/2.4*32767).round().astype('<i2').tobytes(),(np.array(U)*65535).round().astype('<u2').tobytes(),(Nn*127).round().astype('i1').tobytes(),np.array(J,'u1').tobytes(),np.array(Wt).clip(0,255).astype('u1').tobytes()])
 buf+=b'\0'*(-len(buf)%2)+np.array(I,'<u2').tobytes()
 open(OUT+name+'.bin','wb').write(buf); json.dump({'n':name,'g':g,'v':len(P),'i':len(I),'h0':H0,'off':OFF.round(5).tolist(),'ri':RI.round(5).tolist(),'len':len(buf)},open(OUT+name+'.json','w'))
-if not name.startswith('Crew') or LOD<2000: print('OK',name,len(I)//3,len(P)); sys.exit()
+if name[:4] not in ('Crew','Poli','Fire') or LOD<2000: print('OK',name,len(I)//3,len(P)); sys.exit()
 im=Image.new('RGBA',(1152,768),(128,110,100,255))
 for s,k in ((0,'body'),(1,'head'),(2,'opacity')):
     f=[q for q in pre if k in q]

@@ -5,6 +5,7 @@
 import sys, json, os, re, hashlib, subprocess, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import roman
+SID = int(os.environ.get("SID", 3))  # 목소리 번호: 0~4 여성, 5~9 남성
 COMMON = ['내리실 문은 왼쪽입니다.', '내리실 문은 오른쪽입니다.', '이 역은 우리 열차의 종착역입니다.', '출입문을 닫겠습니다.',
           '출입문에 가방이 끼어 문을 다시 열겠습니다.', '열차 안에서 소매치기 신고가 들어왔습니다. 소지품을 확인하시기 바랍니다.', '열차 안 질서 유지를 위해 잠시 정차하겠습니다.', '응급 환자가 있어 잠시 정차하겠습니다. 양해 바랍니다.',
           'EN:left', 'EN:right', 'EN:last']
@@ -27,7 +28,7 @@ def make(model, text, out, part, parts, hear=None):
         if os.path.exists(p): continue
         best = None
         for steps, speed in ((20, .95), (28, .92), (24, 1.0)):
-            g = so.GenerationConfig(); g.sid = 2; en = t[:3] in ('EN:', 'EM:'); g.num_steps = steps; g.speed = speed; g.extra['lang'] = 'en' if en else 'ko'
+            g = so.GenerationConfig(); g.sid = SID; en = t[:3] in ('EN:', 'EM:'); g.num_steps = steps; g.speed = speed; g.extra['lang'] = 'en' if en else 'ko'
             a = tts.generate(english(t) if en else spoken(t), g); x = np.array(a.samples, dtype=np.float32); on = np.flatnonzero(np.abs(x) > .012)
             x = x[max(0, on[0] - 1500):on[-1] + 3000]; x = x * min(.09 / np.sqrt((x ** 2).mean()), .95 / np.abs(x).max()); s = hear(t, x, a.sample_rate) if hear and not en else 1
             if best is None or s > best[0]: best = (s, x)

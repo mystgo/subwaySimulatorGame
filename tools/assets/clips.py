@@ -57,6 +57,26 @@ for g in 'fm':
             if q==b: return True
         return False
     sw=[-.30,-.45,.85]; aim(12,13,[-.55,-.35,.75]); aim(13,14,[.10,-.25,.97]); aim(14,15,[.05,-.15,1]); add('strap',R,Q[1][:n]*h0,10)
+    # 돌발 상황: 비틀거리기, 말다툼, 쪼그려 돕기, 수갑, 쓰러짐, 취해서 잠듦
+    add('walkdrunk',*cut('walk_drunk',24),True); add('drunk',*cut('idle_drunk_01',18,0,9)); add('crouch',*cut('crouch_idle',8,0,6)); add('angry',*cut('gestic_talk_angry_01',20,2,9))
+    def cuffs(src,k,n,d,move,A=None):
+        global R_
+        Q=clips[src]; X=Q[0][:n].copy()
+        for i in range(n):
+            for sd,(u,f,h,fi) in ((1,(7,8,9,10)),(-1,(12,13,14,15))):
+                for b,ch,to in ((u,f,A and [sd*.16,.05,-.98] or [sd*.12,.42,-.9]),(f,h,A and [sd*.02,-.34,-.93] or [-sd*.62,.35,-.70]),(h,fi,A and [0,-.45,-.9] or [-sd*.5,.1,-.85])):
+                    off=np.linalg.inv(G[0][b])@G[0][ch][:,3]; off=off[:3]*np.linalg.norm(G[0][b][:3,0]); t=np.array(to,float); t/=np.linalg.norm(t); v=X[i,b]@off; v/=np.linalg.norm(v); c_=np.cross(v,t); s_=np.linalg.norm(c_)
+                    if s_<1e-6: continue
+                    c_/=s_; K=np.array([[0,-c_[2],c_[1]],[c_[2],0,-c_[0]],[-c_[1],c_[0],0]]); th=np.arctan2(s_,v@t); M=np.eye(3)+np.sin(th)*K+(1-np.cos(th))*K@K
+                    for q in [b]+[q for q in range(24) if anc(q,b)]: X[i,q]=M@X[i,q]
+            if not A: X[i,5]=ax('x',.35)@X[i,5]; X[i,4]=ax('x',.15)@X[i,4]
+        p=Q[1][:n]*h0; clips[k]=(X,p/h0,d)
+    cuffs('walk','cuffwalk',16,clips['walk'][2],True); cuffs('idle','cuff',6,5,False); cuffs('walk','carry',16,clips['walk'][2],True,1); cuffs('idle','hold',6,5,False,1)
+    n=4; R=clips['idle'][0][:n].copy(); R=ax('x',-np.pi/2)@R; p=np.tile([0,0,.13],(n,1)); clips['lie']=(R,p/h0,6)
+    n=16; D_=clips['doze']; R=D_[0][:n].copy()
+    for b,w in ((1,.10),(2,.12),(3,.12),(4,.2),(5,.3)): R[:,b]=ax('y',w)@R[:,b]
+    for b in LA+RA: R[:,b]=ax('y',.2)@R[:,b]
+    add('slump',R,D_[1][:n]*h0,12)
     rows=0; meta={}; qs=[];ps=[]
     for k,(R,p,d) in clips.items():
         yaw=np.degrees(np.arctan2(*(R[:,3]@np.array([0,0,1.]))[:, :2].mean(0))); meta[k]=[rows,len(R),round(float(d),3)]; rows+=len(R); qs.append(quat(C@R@C.T)); ps.append(p@C.T)
