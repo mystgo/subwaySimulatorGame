@@ -102,7 +102,7 @@ async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[d
   if (!GLX) initGL(); $('#wait').hidden = true;
   { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); T.g2 = r.main ? 2.3 : 2.05; T.side = r.main || r.k === '1' ? -1 : 1; // 한국철도는 좌측, 서울 지하철은 우측 통행
   const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, bank: 0, pitch: 0, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
-  D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; $('#tools').classList.remove('open');
+  D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
   planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined;
   $('#lesson').hidden = true; if (!auto && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = gset.pip ?? !D.lesson; hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
@@ -176,7 +176,7 @@ function render(el) {
   for (const g of X.chunks.values()) g.position.set(g.userData.x - og.x, 0, -(g.userData.y - og.y));
   for (const [i, g] of X.chunks) { const z = Math.abs((i + .5) * CH - camD) - 50, lv = z < [30, 60, 90][X.q], tv = z < [60, 120, 220][X.q], u = g.userData; if (u.lv === lv && u.tv === tv) continue; u.lv = lv; u.tv = tv; for (const o of g.children) { if (o.userData.sl) o.geometry = lv ? X.sleeper : X.sleeper0; else if (o.userData.tu) o.visible = tv; } }
   // 출입문과 승객
-  const dw = D.st === 'dwell'; if (dw) D.openT += el; D.open = clamp(D.open + (dw ? 1 : -1) * el * .55, 0, 1); const cur = T.all.indexOf(T.stn[D.i]);
+  const dw = D.st === 'dwell'; if (dw) D.openT += el; { const w = Math.min(1, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(T.stn[Math.min(D.i, T.stn.length - 1)].n))); if (D.ld == null) D.ld = w; else if (dw && D.openT > 2) D.ld += (w - D.ld) * Math.min(1, el * .25); } /* 문이 열려 있는 동안 승객 수가 바뀐다 */ D.open = clamp(D.open + (dw ? 1 : -1) * el * .55, 0, 1); const cur = T.all.indexOf(T.stn[D.i]);
   for (const g of X.chunks.values()) { for (const m of g.userData.doors) moveDoors(m, m.userData.s === cur && m.userData.side === T.side ? D.open : 0); }
   if (X.sigDirty || (D.fc = (D.fc || 0) + 1) % 10 === 0) { X.sigDirty = 0; lightSignals(T); }
   // 열차
@@ -200,9 +200,9 @@ function render(el) {
   drawCrowd(T, og, c.position, T.side, dw ? cur : -1); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
 }
 // ---------- 객실 CCTV ----------
-const firstCar = () => D.r.k === '무궁화' ? 1 : 0;
+const pcCar = () => D.r.main && (LIVERY[trainKey(D.r)] || {}).pc, firstCar = () => D.r.k === '무궁화' || pcCar() ? 1 : 0, carEnd = () => D.sp.cars - (pcCar() ? 1 : 0); // 기관차와 동력차에는 객실이 없다
 function cctvTiles() { // 지금 화면에 나오는 카메라들
-  if (D.big) return [D.big]; const n = Math.min(4, D.sp.cars - firstCar()), s = clamp(D.car, firstCar(), D.sp.cars - n); return Array.from({ length: Math.min(4, n * 2) }, (_, i) => ({ car: s + i % n, end: i < n ? 0 : 1 })); }
+  if (D.big) return [D.big]; const n = Math.min(4, carEnd() - firstCar()), s = clamp(D.car, firstCar(), carEnd() - n); return Array.from({ length: Math.min(4, n * 2) }, (_, i) => ({ car: s + i % n, end: i < n ? 0 : 1 })); }
 function cctvNext() { if (D.pv != null) return { car: D.pc, end: 0 }; const L = cctvTiles(); D.ct = ((D.ct ?? -1) + 1) % L.length; return { ...L[D.ct], i: D.ct, n: L.length }; } // 한 번에 한 대씩 돌아가며 그린다
 function cctvDraw(t) {
   const cv = $('#cctv canvas'), g = cv.getContext('2d'), src = GLX.ren.domElement, dp = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(cv.clientWidth * dp), H = Math.round(cv.clientHeight * dp); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -215,11 +215,14 @@ function pipTick(el) { // 운전 화면 구석의 작은 모니터: 1초에 몇 
   D.pv = D.cam; D.cam = 5; D.car = D.pc; X.cam = c; try { render(0); } finally { X.cam = main; D.cam = D.pv; D.pv = null; D.car = car; } }
 function pipDraw(c) { const cv = $('#pip canvas'), k = Math.min(devicePixelRatio || 1, 1.5), src = GLX.ren.domElement, w = Math.min(src.width, Math.round((cv.clientWidth || 180) * k)), h = Math.min(src.height, Math.round((cv.clientHeight || 120) * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } renderPip(c, w, h); const g = cv.getContext('2d'); g.drawImage(src, 0, src.height - h, w, h, 0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.1)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1.3); }
 function cctvHud() {
-  $('#pip').hidden = !pipOn(); if (pipOn()) { const r = GLX && GLX.model && GLX.model.own[D.pc].riders; $('#pip b').textContent = `${D.pc + 1}호차`; $('#pip span').textContent = `승객 ${r ? r.length : 0}명`; }
-  const on = D.cam === 5, box = $('#cctv'); box.hidden = !on; $('#drive').dataset.cam = D.cam; if (!on) return; const L = cctvTiles(); box.dataset.n = L.length; [...box.querySelectorAll('button')].forEach((b, i) => { const t = L[i]; b.hidden = !t; if (!t) return; const r = GLX.model.own[t.car].riders; b.children[0].textContent = `${t.car + 1}호차 카메라 ${t.end + 1}`; b.children[1].textContent = `${hms(D.t)} · 승객 ${r ? r.length : 0}명`; b.setAttribute('aria-label', `${t.car + 1}호차 ${D.big ? '작게' : '크게'} 보기`); }); }
+  $('#pip').hidden = !pipOn(); if (pipOn()) { const r = GLX && GLX.model ? riderCount(GLX.model.own[D.pc], D.pc) : 0; $('#pip b').textContent = `${D.pc + 1}호차`; $('#pip span').innerHTML = `${r}명<br>${crowdName(D.ld ?? .5, D.r.main)}`; }
+  const on = D.cam === 5, box = $('#cctv'); box.hidden = !on; $('#drive').dataset.cam = D.cam; if (!on) return; const L = cctvTiles(); box.dataset.n = L.length; [...box.querySelectorAll('button')].forEach((b, i) => { const t = L[i]; b.hidden = !t; if (!t) return; const r = riderCount(GLX.model.own[t.car], t.car); b.children[0].textContent = `${t.car + 1}호차 카메라 ${t.end + 1}`; b.children[1].textContent = `${hms(D.t)} · 승객 ${r}명 · ${crowdName(D.ld ?? .5, D.r.main)}`; b.setAttribute('aria-label', `${t.car + 1}호차 ${D.big ? '작게' : '크게'} 보기`); }); }
 const X_cl = () => D.sp.L / D.sp.cars;
 function platPos() { // 승강장 시점: 서 있는 역이거나 곧 들어갈 역
   const T = D.T, h = D.sp.L / 2, near = D.st !== 'run' || D.i >= D.to ? D.i : D.d - (T.stn[D.i].d + h) < 260 ? D.i : D.i + 1; return T.stn[near].d + h - (D.r.main ? 34 : 24); }
+function cabFrame(r) { // 앞유리 모양은 차량 앞모습에 맞춘다
+  const F = r.main ? null : faceOf(r), k = r.main ? (r.k === '무궁화' ? 'loco' : 'hsr') : F.t, W = { kor: 'M40 600 L58 120 Q64 46 140 42 L860 42 Q936 46 942 120 L960 600Z', smart: 'M48 600 L66 78 Q70 44 106 42 L894 42 Q930 44 934 78 L952 600Z', old: 'M30 600 L44 66 Q46 44 70 42 L640 42 Q656 43 656 58 L664 600Z M716 600 L706 58 Q706 43 722 42 L930 42 Q954 44 956 66 L970 600Z', aero: 'M8 600 Q20 200 120 70 Q142 42 190 40 L810 40 Q858 42 880 70 Q980 200 992 600Z', lrt: 'M16 600 L30 70 Q34 38 72 36 L928 36 Q966 38 970 70 L984 600Z', hsr: 'M60 600 Q70 210 190 110 Q240 74 330 72 L670 72 Q760 74 810 110 Q930 210 940 600Z', loco: 'M34 600 L52 96 Q54 70 80 68 L560 68 Q574 69 574 84 L580 600Z M632 600 L626 84 Q626 69 640 68 L920 68 Q946 70 948 96 L966 600Z' }[k];
+  $('#frame').innerHTML = `<path d="M0 0H1000V600H0Z ${W}" fill="url(#tp)" fill-rule="evenodd"/><path d="${W}" fill="none" stroke="#040506" stroke-width="11"/><path d="${W}" fill="none" stroke="#5d6a6d" stroke-width="1.6" opacity=".55"/>${k === 'lrt' || k === 'hsr' ? '' : '<path d="M96 48 H' + (k === 'old' ? 640 : k === 'loco' ? 560 : 904) + ' V104 Q' + (k === 'old' || k === 'loco' ? 340 : 500) + ' 112 90 104Z" fill="url(#sd)"/>'}<path d="M0 578 Q500 540 1000 578 V600 H0Z" fill="url(#cw)"/>`; }
 function windshield(el, tun) { // 앞유리 빗방울과 와이퍼
   const on = D.cam === 0; $('#cab').style.display = on ? '' : 'none'; const cv = $('#glass'), W = WX[D.wx], wet = on && (W.wet || W.snow); cv.style.display = wet ? '' : 'none'; $('#wiper').style.display = wet ? '' : 'none'; if (!wet) return;
   const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'), rate = tun ? 0 : (W.snow ? 45 : 130) * (1 + D.v / 30); for (let n = rate * el + Math.random(); n > 1; n--) D.drops.push({ x: Math.random() * w, y: Math.random() * h, r: (W.snow ? 1.4 : .9) + Math.random() * Math.random() * 3.6, v: 0 });

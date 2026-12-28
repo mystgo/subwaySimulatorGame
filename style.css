@@ -115,7 +115,7 @@ th,td{text-align:right;padding:5px 4px;border-top:1px solid var(--rule)}th:first
 #tools .on{background:#fff;color:var(--b);border-color:var(--b)}
 #tools [data-a=menu]{display:none}
 #views button{background:#2378d8;color:#fff}
-#desk{background:var(--dk);border-top:4px solid var(--ac);grid-template-columns:minmax(0,1fr) 140px 112px;padding:12px max(16px,calc(50% - 560px))}
+#desk{background:linear-gradient(var(--dk),var(--dk));border-top:4px solid var(--ac);grid-template-columns:minmax(0,1fr) 140px 112px;padding:12px max(16px,calc(50% - 560px))}
 #gauge{height:222px;max-height:none;object-fit:fill;border-radius:10px}
 #info{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #acts button{background:linear-gradient(#ffffff,#d4dadb);color:#1d2322;border:2px solid #0003}#acts #horn{background:linear-gradient(#ffb347,#e2791b);color:#241203}#acts #door{background:linear-gradient(#58d38a,#17935a);color:#04200f}#acts #door.ready{background:linear-gradient(#ffe066,#ffb400);color:#1d2322}
@@ -171,3 +171,13 @@ header{background:#1557a8}#speeds{align-items:center}#speeds span{font-size:14px
 /* 웹앱 */
 html,body{overscroll-behavior:none}
 #install{background:#ffd23c;color:#1d2322;font-weight:700;min-height:36px;padding:0 12px;font-size:14px}
+/* 실제 운전대 느낌 */
+#deskbg{position:absolute;inset:0;width:100%;height:100%;z-index:0}#desk{border-top:0}@media(min-height:561px){#gauge,#acts,#lever{position:relative;z-index:1}}#desk>#lever{overflow:visible}
+#gauge{border-radius:0}
+#lever{border:0;border-radius:8px;background:linear-gradient(90deg,#0000 0 54%,#050607 54% 57%,#15191b 57% 77%,#050607 77% 80%,#0000 80%),repeating-linear-gradient(0deg,#ffffff07 0 1px,#0000 1px 3px),linear-gradient(100deg,#4a5255,#2a3032 45%,#3c4447);box-shadow:inset 0 0 0 1px #ffffff26,inset 0 2px 8px #000a,0 2px 0 #ffffff1a}
+#grip{left:44%;right:5%;height:34px;margin-top:-17px;border-radius:9px;background:repeating-linear-gradient(90deg,#0000 0 5px,#0005 5px 7px),linear-gradient(#5b6366,#23282a 30%,#101314 70%,#2c3234);border-bottom:5px solid var(--c);box-shadow:0 7px 9px #000b,inset 0 1px 0 #ffffff59}
+#notches i{text-shadow:0 1px 0 #000}#notches .on{color:#fff!important;text-shadow:0 0 6px #fff9}
+#acts button{border:3px solid #868f92;border-top-color:#d5dadb;border-bottom-color:#454c4f;border-radius:10px;box-shadow:0 4px 7px #0009,inset 0 0 0 2px #0007,inset 0 8px 12px #ffffff30,inset 0 -8px 12px #00000040;text-shadow:0 1px 0 #ffffff4d}#acts button:active{transform:translateY(2px);box-shadow:0 1px 2px #0009,inset 0 0 0 2px #0007,inset 0 6px 14px #0006}
+#pip span{bottom:6px;line-height:1.25}
+@supports(color:color-mix(in srgb,red,blue)){#desk{background:linear-gradient(var(--dk),#14181a)}#grip{background:repeating-linear-gradient(90deg,#0000 0 5px,#0005 5px 7px),linear-gradient(#5b6366,#23282a 30%,#101314 70%,#2c3234)}}
+@media(max-height:560px){#deskbg{display:none}#desk{background:none}#desk>#gauge,#desk>#acts,#desk>#lever{position:absolute}#gauge{border-radius:10px;background:linear-gradient(#ffffff2e,#0000 12%,#0006),var(--dk);border-color:#23292b}}

@@ -108,6 +108,13 @@ const inkOn = c => { const [r, g, b] = [1, 3, 5].map(i => Math.pow(parseInt(c.su
 const scripts = {};
 function loadScript(u) { // 같은 파일은 한 번만 받고, 실패하면 다음에 다시 받는다
   return scripts[u] || (scripts[u] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete scripts[u]; s.remove(); no(new Error(u + ' 받기 실패')); }; document.head.append(s); })); }
+// ---------- 혼잡도 ----------
+// 시간대, 노선, 갈아타는 노선 수로 어림한 값. 0 텅 빔, 1 출퇴근 만원
+const CROWD = { w: [[0, .12], [4, .04], [5.5, .16], [6.5, .42], [7.3, .8], [8, 1], [8.8, .98], [9.6, .6], [11, .4], [14, .42], [16, .52], [17.4, .84], [18.3, 1], [19.2, .86], [20.5, .56], [22, .42], [23.3, .26], [24, .12]], h: [[0, .14], [4, .03], [6, .08], [8, .2], [10, .36], [12, .5], [15, .6], [18, .62], [20, .46], [22, .34], [24, .14]] };
+const LINE_LOAD = { 1: .95, 2: 1.1, 3: .95, 4: 1.05, 5: .9, 6: .75, 7: 1.05, 8: .85, 9: 1.2, '신분당': 1, '김포 골드라인': 1.2, '공항철도': .85, '수인·분당': .95, '경의·중앙': .85, '경춘': .6, '경강': .55, U: .5, '용인': .45, 'GTX-A': .8 };
+function crowdHour(t, r) { const C = CROWD[dayKind === 'h' ? 'h' : 'w'], h = (t / 3600 % 24 + 24) % 24; let k = 0; while (C[k + 1][0] <= h) k++; const [a, b] = [C[k], C[k + 1]], v = a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]); return r.main ? .3 + v * .6 : v * (LINE_LOAD[r.k] || .7); }
+const crowdName = (f, m) => f < .28 ? '여유' : f < .6 ? '보통' : f < .88 ? (m ? '좌석 적음' : '혼잡') : m ? '거의 만석' : '매우 혼잡';
+let hubs = null; function hubOf(n) { if (!hubs) { hubs = new Map(); for (const s of STN) hubs.set(s.n, Math.max(hubs.get(s.n) || 0, new Set(s.on.map(o => o.r.k)).size)); } return .72 + .2 * Math.min(4, hubs.get(n) || 1); } // 환승역일수록 붐빈다
 async function loadData() { // <script>로 먼저 읽고, 안 되면 fetch로 읽는다
   const N = ['map.json', 'routes.json', 'timetable.json']; try { await loadScript('data.js'); if (window.KRS) return N.map(k => window.KRS[k]); } catch (e) { console.warn(e); }
   return Promise.all(N.map(k => fetch(k).then(r => { if (!r.ok) throw new Error(k + ' ' + r.status); return r.json(); }))); }
