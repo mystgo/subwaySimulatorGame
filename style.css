@@ -181,4 +181,6 @@ html,body{overscroll-behavior:none}
 #pip span{bottom:6px;line-height:1.25}
 @supports(color:color-mix(in srgb,red,blue)){#desk{background:linear-gradient(var(--dk),#14181a)}#grip{background:repeating-linear-gradient(90deg,#0000 0 5px,#0005 5px 7px),linear-gradient(#5b6366,#23282a 30%,#101314 70%,#2c3234)}}
 @media(max-height:560px){#deskbg{display:none}#desk{background:none}#desk>#gauge,#desk>#acts,#desk>#lever{position:absolute}#gauge{border-radius:10px;background:linear-gradient(#ffffff2e,#0000 12%,#0006),var(--dk);border-color:#23292b}}
-@media(max-width:820px){#walk{left:12px;top:142px;bottom:auto}#walk button{min-width:92px;min-height:48px}}@media(max-height:560px){#walk{left:16px;top:64px;bottom:auto}}
+@media(max-width:820px){#walk{left:12px;top:142px;bottom:auto}#walk button{min-width:92px;min-height:48px}}@media(max-height:560px){#walk{left:362px;top:auto;bottom:70px}#walk button{min-height:46px}}
+#ev{position:absolute;left:50%;top:148px;transform:translateX(-50%);background:#c62f1d;color:#fff;font-weight:700;min-height:46px;padding:0 16px;border:2px solid #ffffff59;box-shadow:0 2px 6px #0006;z-index:2}#ev[hidden]{display:none}@media(max-width:820px){#ev{left:12px;top:258px;transform:none}}@media(max-height:560px){#ev{left:362px;top:auto;bottom:14px;transform:none}}
+@media(max-width:820px) and (min-height:561px){#cars{flex-wrap:wrap;max-width:calc(100% - 140px)}#drive[data-cam="5"] #ev{top:186px;min-height:38px}}

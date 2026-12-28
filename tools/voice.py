@@ -3,7 +3,14 @@
 음성 모델: Supertonic 3 (Supertone Inc., MIT License), sherpa-onnx로 실행.
   synth.py 처럼 나눠 돌리기:  voice.py make <모델폴더> <text.json> <작업폴더> <몫> <전체>   그다음  voice.py pack <text.json> <작업폴더> <voice폴더>"""
 import sys, json, os, re, hashlib, subprocess, base64
-COMMON = ['내리실 문은 왼쪽입니다.', '내리실 문은 오른쪽입니다.', '이 역은 우리 열차의 종착역입니다.', '출입문을 닫겠습니다.']
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import roman
+COMMON = ['내리실 문은 왼쪽입니다.', '내리실 문은 오른쪽입니다.', '이 역은 우리 열차의 종착역입니다.', '출입문을 닫겠습니다.',
+          '출입문에 가방이 끼어 문을 다시 열겠습니다.', '열차 안에서 소매치기 신고가 들어왔습니다. 소지품을 확인하시기 바랍니다.', '열차 안 질서 유지를 위해 잠시 정차하겠습니다.', '응급 환자가 있어 잠시 정차하겠습니다. 양해 바랍니다.',
+          'EN:left', 'EN:right', 'EN:last']
+ENG = {'EN:left': 'The doors are on your left.', 'EN:right': 'The doors are on your right.', 'EN:last': 'This is the last stop. Please make sure you have all your belongings.'}
+def english(t):  # EN:역 = 지하철, EM:역 = 기차
+    n = t[3:]; e = ENG.get(t) or (f'We will soon arrive at {roman.say(n)}.' if t[:2] == 'EM' else f'This stop is {roman.say(n)}, {roman.say(n)}.'); return e
 SINO = '영일이삼사오육칠팔구'
 def spoken(t):  # 숫자와 영문을 소리 나는 대로
     t = t.replace('GTX-A', '지티엑스 에이').replace('인천1 노선', '인천 일호선').replace('인천2 노선', '인천 이호선').replace('인천1', '인천 일호선').replace('인천2', '인천 이호선')
@@ -19,13 +26,13 @@ def make(model, text, out, part, parts, hear=None):
         p = f'{out}/{name(t)}.mp3'
         if os.path.exists(p): continue
         best = None
-        for steps, speed in ((8, 1.0), (12, .95), (10, 1.05)):
-            g = so.GenerationConfig(); g.sid = 0; g.num_steps = steps; g.speed = speed; g.extra['lang'] = 'ko'
-            a = tts.generate(spoken(t), g); x = np.array(a.samples, dtype=np.float32); on = np.flatnonzero(np.abs(x) > .012)
-            x = x[max(0, on[0] - 1500):on[-1] + 3000]; x = x * min(.09 / np.sqrt((x ** 2).mean()), .95 / np.abs(x).max()); s = hear(t, x, a.sample_rate) if hear else 1
+        for steps, speed in ((20, .95), (28, .92), (24, 1.0)):
+            g = so.GenerationConfig(); g.sid = 2; en = t[:3] in ('EN:', 'EM:'); g.num_steps = steps; g.speed = speed; g.extra['lang'] = 'en' if en else 'ko'
+            a = tts.generate(english(t) if en else spoken(t), g); x = np.array(a.samples, dtype=np.float32); on = np.flatnonzero(np.abs(x) > .012)
+            x = x[max(0, on[0] - 1500):on[-1] + 3000]; x = x * min(.09 / np.sqrt((x ** 2).mean()), .95 / np.abs(x).max()); s = hear(t, x, a.sample_rate) if hear and not en else 1
             if best is None or s > best[0]: best = (s, x)
             if s >= .9: break
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(a.sample_rate), '-ac', '1', '-i', '-', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '32k', p + '.tmp.mp3'], input=best[1].astype('<f4').tobytes(), check=True); os.replace(p + '.tmp.mp3', p)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(a.sample_rate), '-ac', '1', '-i', '-', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', p + '.tmp.mp3'], input=best[1].astype('<f4').tobytes(), check=True); os.replace(p + '.tmp.mp3', p)
         print(f'{best[0]:.2f}\t{t}', flush=True)
 def pack(text, out, dest):
     os.makedirs(dest, exist_ok=True); sets = {'all': COMMON, **json.load(open(text))}
