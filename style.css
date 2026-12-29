@@ -83,12 +83,10 @@ th,td{text-align:right;padding:5px 4px;border-top:1px solid var(--rule)}th:first
 #notches i{font-style:normal;padding-left:10px;display:flex;align-items:center}
 #notches .p{color:#7fd0ff}#notches .e{color:#ff7a70}#notches .on{color:#fff}
 #grip{position:absolute;left:42px;right:8px;height:26px;margin-top:-13px;border-radius:7px;background:linear-gradient(#f4f4f0,#a9b0ad 45%,#6d7672);box-shadow:0 4px 0 #0008}
-#cab,#glass{position:absolute;inset:0 0 246px;width:100%;height:calc(100% - 246px);pointer-events:none}
 @media(max-width:820px){
  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52%) minmax(0,1fr)}
  h1{font-size:17px}#clock{font-size:20px}#speeds{width:100%}#speeds button{flex:1}header{gap:4px 12px}
- #cab,#glass{inset:0 0 258px;height:calc(100% - 258px)}
- #desk{grid-template-columns:132px minmax(0,1fr) 92px;gap:10px;padding:10px 12px;height:262px}
+  #desk{grid-template-columns:132px minmax(0,1fr) 92px;gap:10px;padding:10px 12px;height:262px}
  #gauge{grid-column:1;grid-row:1;max-height:130px}#info{grid-column:2;grid-row:1}#info .big{font-size:27px}#info div{font-size:13px;padding:2px 0}
  #acts{grid-column:1/3;grid-row:2;grid-template-columns:1fr 1fr}#acts button{min-height:52px;padding:0 6px}
  #lever{grid-column:3;grid-row:1/3}#grip{left:36px}
@@ -132,8 +130,7 @@ th,td{text-align:right;padding:5px 4px;border-top:1px solid var(--rule)}th:first
  #desk{inset:0;height:auto;background:none;border:0;display:block;padding:0;pointer-events:none}#desk>*{pointer-events:auto}
  #gauge{position:absolute;left:8px;bottom:8px;width:min(340px,calc(100% - 216px));height:136px;background:var(--dk);border:3px solid var(--dk);box-shadow:0 0 0 2px var(--ac);box-sizing:border-box}
  #lever{position:absolute;right:8px;bottom:8px;width:88px;height:min(232px,calc(100% - 116px))}#acts{position:absolute;right:106px;bottom:8px;width:96px;gap:8px;grid-template-columns:1fr}#acts button{min-height:50px;padding:0 4px;font-size:14px}
- #cab,#glass{inset:0;height:100%}
- #sign{top:6px;width:min(330px,calc(100% - 300px));padding:3px 10px;border-bottom-width:5px;left:8px;transform:none}#sign b{font-size:18px}#sign small{font-size:12px}
+  #sign{top:6px;width:min(330px,calc(100% - 300px));padding:3px 10px;border-bottom-width:5px;left:8px;transform:none}#sign b{font-size:18px}#sign small{font-size:12px}
  #tools{top:6px;right:8px}#tools:not(.open){grid-template-columns:auto auto}#tools button{min-height:42px;font-size:14px}
  #guide{left:8px;transform:none;bottom:156px;width:min(340px,calc(100% - 216px));padding:6px 12px 8px}#guide p{font-size:16px}#guide span{font-size:13px}#guide ol{margin-top:4px}#guide li{padding:1px 0}#guide li small{font-size:11px}#guide li b{font-size:14px}
  #caption{bottom:auto;top:62px;left:8px;transform:none;font-size:14px;width:auto;max-width:min(330px,calc(100% - 216px));text-align:left}

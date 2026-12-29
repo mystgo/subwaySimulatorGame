@@ -41,12 +41,6 @@
 </div>
 <div id="drive" hidden>
   <canvas id="gl"></canvas>
-  <canvas id="glass"></canvas>
-  <svg id="cab" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#0c1011"/><stop offset=".7" stop-color="#262d2e"/><stop offset="1" stop-color="#0b0e0f"/></linearGradient><linearGradient id="tp" y1="0" y2="1" x2="0"><stop offset="0" stop-color="#0d1112"/><stop offset="1" stop-color="#2a3233"/></linearGradient><linearGradient id="cw" y1="0" y2="1" x2="0"><stop offset="0" stop-color="#2e3436"/><stop offset=".25" stop-color="#121516"/><stop offset="1" stop-color="#050607"/></linearGradient><linearGradient id="sd" y1="0" y2="1" x2="0"><stop offset="0" stop-color="#05080a" stop-opacity=".8"/><stop offset="1" stop-color="#0b1a16" stop-opacity=".35"/></linearGradient></defs>
-    <g id="wiper"><path d="M497 640 L498 190 L502 190 L503 640Z" fill="#0a0d0e"/><path d="M503.5 150 L506 150 L506 430 L503.5 430Z" fill="#15191a"/></g>
-    <g id="frame"></g>
-  </svg>
   <div id="cctv" hidden><canvas></canvas><button data-t="0"><b></b><span></span><i>REC</i></button><button data-t="1"><b></b><span></span><i>REC</i></button><button data-t="2"><b></b><span></span><i>REC</i></button><button data-t="3"><b></b><span></span><i>REC</i></button></div>
   <div id="pip" hidden><button aria-label="CCTV 크게 보기"><canvas></canvas><i>REC</i><b></b><span></span></button><button data-c="-1" aria-label="앞칸">‹</button><button data-c="1" aria-label="뒤칸">›</button></div>
   <div id="sign"></div>
@@ -79,7 +73,7 @@ window.addEventListener('error', function (e) { if (e.message) oops('이 브라�
 <script src="noses.js"></script><script src="way.js"></script><script src="life.js"></script><script src="event.js"></script>
 <script src="trains.js"></script>
 <script src="drive.js"></script><script src="sound.js"></script>
-<script src="dash.js"></script>
+<script src="dash.js"></script><script src="cab.js"></script>
 <script src="guide.js"></script>
 <script src="ui.js"></script>
 <script src="pwa.js"></script>
