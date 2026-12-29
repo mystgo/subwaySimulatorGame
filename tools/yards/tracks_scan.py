@@ -14,7 +14,7 @@ def one(k):
     o.append((d,f,[(round(x[0],1),x[0+1],x[2],x[3]) for x in rs]))
   return k,o
 if __name__=='__main__':
-  with Pool(2) as p:A=dict(p.imap_unordered(one,range(len(R))))
+  with Pool(4) as p:A=dict(p.imap_unordered(one,range(len(R))))
   pickle.dump(A,open('tk.pkl','wb'))
   for k in range(len(R)):
     r=R[k];c=collections.Counter();off=0;tn=0

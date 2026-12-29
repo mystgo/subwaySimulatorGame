@@ -7,7 +7,8 @@ def tm(c): c=np.asarray(c,float);x,y=TR.transform(c[:,0],c[:,1]);return np.c_[x-
 rail=[];rinfo=[]
 for l in open('ov_segment.jsonl'):
   s=json.loads(l);fl={v for a,b in s['f'] for v in a}
-  if fl&{'is_abandoned','is_disused','is_under_construction'} or s['c'] in('funicular','tram'):continue
+  # unknown: 폐선, 공사 중인 터널처럼 열차가 다니지 않는 선로
+  if fl&{'is_abandoned','is_disused','is_under_construction'} or s['c'] in('funicular','tram','unknown'):continue
   rail.append(shapely.LineString(tm(s['g'])));rinfo.append((s['c'],s['n'] or '',[b or [0,1] for v,b in s['f'] if 'is_tunnel' in v]))
 plat=[];pinfo=[];st=collections.Counter()
 for l in open('pf_infrastructure.jsonl'):
@@ -27,7 +28,7 @@ def cross(p,u,half,wid=130):
       for pt in shapely.get_parts(x):
         if pt.geom_type!='Point':continue
         a=np.array(pt.coords[0]);d=shapely.line_locate_point(rail[i],pt);e=np.array(rail[i].interpolate(min(d+4,rail[i].length)).coords[0])-np.array(rail[i].interpolate(max(d-4,0)).coords[0]);e/=np.hypot(*e)+1e-9
-        if abs(e@u)>.97:z=d/rail[i].length;rs.append((float((a-c)@n),)+rinfo[i][:2]+(any(q0-.01<=z<=q1+.01 for q0,q1 in rinfo[i][2]),))
+        if abs(e@u)>.97:z=d/rail[i].length;rs.append((float((a-c)@n),)+rinfo[i][:2]+(any(q0-5/rail[i].length<=z<=q1+5/rail[i].length for q0,q1 in rinfo[i][2]),))
     for i in PT.query(ln,'intersects'):
       x=shapely.intersection(plat[i],ln)
       for g in shapely.get_parts(x):

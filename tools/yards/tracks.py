@@ -1,9 +1,10 @@
-# 100m 단면 -> 구간별 선로 수. 코드: 100 단선, 그 밖은 10*왼쪽에 더 있는 선로 + 오른쪽에 더 있는 선로(0 복선)
+# 100m 단면 -> 구간별 선로 수. 코드: 100 단선, 그 밖은 10*왼쪽에 더 있는 선로 + 오른쪽에 더 있는 선로(0 복선, 한쪽에 넷까지)
 import pickle,json,collections
 A=pickle.load(open('tk.pkl','rb'));f='/home/user/subwaysimulatorgame/routes.json';R=json.load(open(f));MAIN={'KTX','SRT','ITX-새마을','무궁화'};tot=collections.Counter()
 for k,r in enumerate(R):
-  C=[]
+  C=[];z={a[0]:a[1] for a in [*r['s'],*r['p']]};z=sorted((z['용산'],z['구로'])) if '용산' in z and '구로' in z else (0,0)
   for d,fl,rs in A[k]:
+    W=27 if z[0]<d<z[1] else 16 # 한강철교는 다리가 둘씩 떨어져 있다
     t=[]
     for x in sorted(x[0] for x in rs if x[3]==(fl==1)) or sorted(x[0] for x in rs):
       if not t or x-t[-1]>2.4:t.append(x)
@@ -11,12 +12,13 @@ for k,r in enumerate(R):
     i=min(range(len(t)),key=lambda j:abs(t[j]))
     if len(t)==1:C.append(100 if len(rs)==1 and(r['k'] in MAIN or r['k']=='6') else 0);continue
     a=b=i
-    while a>0 and t[a]-t[a-1]<11.8:a-=1
-    while b<len(t)-1 and t[b+1]-t[b]<11.8:b+=1
+    while a>0 and t[a]-t[a-1]<W:a-=1
+    while b<len(t)-1 and t[b+1]-t[b]<W:b+=1
     n=b-a+1;p=i-a
     if n<4 or fl==1:C.append(0);continue   # 세 줄은 대피선이 대부분이라 복선으로 본다
-    if n>=6 and p>=2 and b-i>=2:C.append(22);continue
-    C.append(2 if p<n/2 else 20)
+    # 우리 선로 한 쌍: 줄 수가 짝수면 바깥부터 둘씩 묶고, 홀수면 가운데가 노선에 가까운 쌍. 나머지는 왼쪽, 오른쪽에 몇 줄인지(둘씩, 넷까지)
+    h=p//2*2 if n%2==0 else min((q for q in(p-1,p) if 0<=q<n-1),key=lambda q:abs(t[a+q]+t[a+q+1]))
+    C.append(min(4,h//2*2)*10+min(4,(n-2-h)//2*2))
   # 빈 곳은 앞 값으로, 튀는 값은 둘레의 가장 흔한 값으로
   last=0
   for i,c in enumerate(C):
@@ -39,16 +41,20 @@ for k,r in enumerate(R):
     return V
   U=J(U)
   while 1: # 복복선 안에서 좌우가 잠깐 뒤집히는 곳은 긴 쪽을 따른다
-    s=[j for j,(c,n) in enumerate(U) if c in(2,20,22) and n<30 and any(0<=q<len(U) and U[q][0] in(2,20,22) for q in(j-1,j+1))]
+    s=[j for j,(c,n) in enumerate(U) if 0<c<100 and n<12 and any(0<=q<len(U) and 0<U[q][0]<100 for q in(j-1,j+1))]
     if not s:break
-    j=min(s,key=lambda j:U[j][1]);U[j][0]=max([U[q] for q in(j-1,j+1) if 0<=q<len(U) and U[q][0] in(2,20,22)],key=lambda q:q[1])[0];U=J(U)
+    j=min(s,key=lambda j:U[j][1]);U[j][0]=max([U[q] for q in(j-1,j+1) if 0<=q<len(U) and 0<U[q][0]<100],key=lambda q:q[1])[0];U=J(U)
   for u in U: # 1.5km도 안 되는 복복선은 역 구내로 본다
-    if u[0] in(2,20,22) and u[1]<15:u[0]=0
+    if 0<u[0]<100 and u[1]<15:u[0]=0
   V=[]
   for c,n in U:
     if V and V[-1][0]==c:V[-1][1]+=n
     else:V.append([c,n])
-  U=V;L=[];pos=0
+  U=V;pos=0
+  for j,(c,n) in enumerate(U): # 용산~구로는 끝까지 세 복선이라 비어 나온 곳은 뒤 값을 쓴다
+    if c==0 and z[0]+1500<pos*100<z[1] and j+1<len(U) and n<40:U[j][0]=U[j+1][0]
+    pos+=n
+  U=J(U);L=[];pos=0
   for c,n in U:L+=[pos*100,c];pos+=n
   SINGLE={'경의중앙선':(0,'문산'),'2호선 신정지선':('까치산',0)} # 지도로는 가려지지 않는 단선: 임진강~문산, 까치산역 구내
   if r['n'] in SINGLE:
