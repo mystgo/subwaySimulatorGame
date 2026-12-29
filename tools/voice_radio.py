@@ -27,7 +27,7 @@ packno = lambda t: sum(map(ord, t)) % 16  # 역 이름은 열여섯 묶음으로
 if __name__ == '__main__':
     a = sys.argv
     if a[1] == 'make':
-        voice.COMMON = []; q.ORDER = []; voice.spoken = spoken; aux = os.path.abspath(a[4]); out = os.path.abspath(a[3]); mod = os.path.abspath(a[2])
+        voice.COMMON = []; q.ORDER = []; q.MIN = .4; voice.spoken = spoken; aux = os.path.abspath(a[4]); out = os.path.abspath(a[3]); mod = os.path.abspath(a[2])
         for k in a[5:] or 'cmf':
             v = 'd' if k == 's' else k; q.REF = f'{HERE}/voice_ref/r_{v}.flac'; q.REFT = T1 if v == 'c' else T2; f = f'/tmp/radio_{k}.json'; json.dump({'x': SETS[k]}, open(f, 'w')); print('==', k, len(SETS[k]), flush=True); q.main(mod, f, f'{out}/{v}', aux)
     else:
