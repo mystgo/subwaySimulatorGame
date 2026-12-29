@@ -33,9 +33,11 @@ function makeTrack(r, dir, trip = r.tt[dir]) {
   T.all = [...T.stn, ...T.pass].sort((a, b) => a.d - b.d);
   // 역이 없는 중간 길이 교량은 강 위로 본다
   for (let i = 0; i < n;) { let k = i; while (k < n && F[k] === F[i]) k++; const L = (k - i) * STEP, d0 = i * STEP - EXT; if (F[i] === 2 && L > 160 && L < 2200 && !T.all.some(s => s.d > d0 - 100 && s.d < d0 + L + 100)) F.fill(3, i + 3, k - 3); i = k; }
-  T.half = r.sp.L / 2 + 6;
+  // 승강장 길이: 지도에서 잰 값(r.q), 없으면 열차 길이에 맞춘 값. 서는 역은 열차보다 짧지 않게, 이웃 역과 겹치지 않게
+  T.half = r.sp.L / 2 + 6; const std = { 9: 82.5 }[r.k] || T.half, qs = new Map([...r.s.map((s, j) => [r.tt[dir].st[dir ? r.s.length - 1 - j : j], j]), ...r.p.map((p, j) => [dir ? r.len - p[1] : p[1], r.s.length + j])]);
+  T.all.forEach((s, i) => { const q = (r.q && r.q[qs.get(s.d)] || 0) / 2, gap = Math.min(i ? s.d - T.all[i - 1].d : 1e4, i < T.all.length - 1 ? T.all[i + 1].d - s.d : 1e4); s.half = Math.max(s.pass && q ? 25 : T.half, Math.min(q || std, gap / 2 - 45)); });
   T.W = new Float32Array(n).fill(4.6); T.ST = new Int16Array(n).fill(-1);
-  T.all.forEach((s, q) => { for (let i = Math.floor((s.d - T.half + EXT) / STEP); i <= Math.ceil((s.d + T.half + EXT) / STEP); i++) if (i >= 0 && i < n) { T.W[i] = 9.6; T.ST[i] = q; if (F[i] === 3) F[i] = 2; } }); layYard(T, dir);
+  T.all.forEach((s, q) => { for (let i = Math.floor((s.d - s.half + EXT) / STEP); i <= Math.ceil((s.d + s.half + EXT) / STEP); i++) if (i >= 0 && i < n) { T.W[i] = 9.6; T.ST[i] = q; if (F[i] === 3) F[i] = 2; } }); layYard(T, dir);
   // 지면 높이(교량 아래로 꺼짐)
   let G = Float64Array.from(F, f => f > 1 ? -11 : -.75); T.G = box3(G, 2);
   // 도시화 정도
@@ -80,23 +82,23 @@ function layYard(T, dir) {
   T.Q = [0, 1].map(() => new Uint8Array(n)); const one = new Float32Array(n), l = T.r.l || []; for (let k = 0, z = 0; l.length && k < n; k++) { const d = clamp(k * STEP - EXT, 0, T.r.len - 1); while (z + 2 < l.length && l[z + 2] <= d) z += 2; const c = l[z + 1], i = dir ? n - 1 - k : k; if (c === 100) one[i] = 1; else { const a = c / 10 | 0, b = c % 10; T.Q[0][i] = dir ? b : a; T.Q[1][i] = dir ? a : b; } } T.one = one;
   T.all.forEach((s, i) => { const tun = Fat(T, s.d) === 1, far = tun ? 9.6 : G + 5.82; let y = s.y || 'oo'; /* '-': 바로 옆에 승강장이 없다 */ if (dir) y = [...y].reverse().join(''); const a = y.indexOf('o'), b = y.lastIndexOf('o'), mid = y.slice(a + 1, b); s.one = a === b ? y.includes('P') && y[0] === 'P' ? -1 : 1 : 0; /* 외길 역은 승강장이 한쪽뿐이다 */ s.isl = mid.includes('P'); s.mid = s.isl ? 0 : mid.length; s.ctr = s.isl && mid.includes('t') ? 1.72 : 0; // ctr: 두 승강장 사이로 선로가 하나 더 지난다
    
-    const gp = Math.min(i ? s.d - T.all[i - 1].d : 1e4, i < T.all.length - 1 ? T.all[i + 1].d - s.d : 1e4); let tn = 1e4; if (!tun) for (const e of [-1, 1]) for (let z = 0; z < 430; z += STEP) if (Fat(T, s.d + e * (T.half + z)) === 1) { tn = Math.min(tn, z - 5); break; } s.ramp = clamp(Math.min((gp - 2 * T.half) / 2 - 12, tn), 30, 420); // 옆 선로는 다음 역이나 터널에 닿기 전에 모인다
+    const gp = Math.min(i ? s.d - T.all[i - 1].d : 1e4, i < T.all.length - 1 ? T.all[i + 1].d - s.d : 1e4); let tn = 1e4; if (!tun) for (const e of [-1, 1]) for (let z = 0; z < 430; z += STEP) if (Fat(T, s.d + e * (s.half + z)) === 1) { tn = Math.min(tn, z - 5); break; } s.ramp = clamp(Math.min((gp - 2 * s.half) / 2 - 12, tn), 30, 420); // 옆 선로는 다음 역이나 터널에 닿기 전에 모인다
     s.g = s.isl ? far - G + s.ctr : G + s.mid * GAP / 2; if (s.one) s.g = 0; s.h = s.isl ? -far - s.ctr : s.g - G;
     const cap = Math.min(tun ? 27 : 46, s.ramp * .4 + 6); s.x = [-1, 1].map(e => { let x = s.isl ? s.g : far + s.h, on = !s.isl, W = s.isl ? s.g + (tun ? 2.5 : 4.2) : far + s.h, V = s.g; const R = [], q = e < 0 ? [...y.slice(0, a)].reverse() : [...y.slice(b + 1)], bare = q[0] === '-'; if (bare) { q.shift(); on = false; x = s.g; W = s.g + 2.6; if (q[0] === 'P') x += 3.5; } // on: 바로 앞이 승강장
       for (let j = 0; j < q.length; j++) { const c = q[j]; if (c === 'P' && on) continue; if (c === 't') { const half = on && !R.length ? (tun ? 3.6 : 4.2) : 0, X = x + (on ? half + 1.62 : GAP); if (X > cap) break; if (half) R.push({ P: 1, a: x, b: x + half, h: 1 }); R.push({ t: X }); x = X; on = false; W = X + (tun ? 2.5 : 4.2); V = X; } else { const A = x + 1.62, more = q.slice(j + 1).includes('t'), w = more ? YW : YW * .6; if (A + w > cap + 6) break; R.push({ P: 1, a: A, b: A + w, end: !more }); x = A + w; on = true; W = x; } }
       if (s.one) { R.length = 0; V = 0; if ((e < 0 ? 0 : 1) !== (s.one > 0 ? 1 : 0)) W = 3; } return { R, W, V, bare }; });
-    const L = Math.max(tn < 60 ? 30 : 60, Math.min(s.ramp, Math.max(s.x[0].V, s.x[1].V) * 9)); s.L = L; const lo = Math.max(0, Math.floor((s.d - T.half - L + EXT) / STEP)), hi = Math.min(n - 1, Math.ceil((s.d + T.half + L + EXT) / STEP));
+    const L = Math.max(tn < 60 ? 30 : 60, Math.min(s.ramp, Math.max(s.x[0].V, s.x[1].V) * 9)); s.L = L; const lo = Math.max(0, Math.floor((s.d - s.half - L + EXT) / STEP)), hi = Math.min(n - 1, Math.ceil((s.d + s.half + L + EXT) / STEP));
     s.ln = [0, 1].map(e => Math.max(T.Q[e][lo], T.Q[e][hi]));
     for (let k = lo; k <= hi; k++) { if (s.one) { one[k] = 1; for (const e of [0, 1]) if (rampAt(T, s, k * STEP - EXT) > .999) T.E[e][k] = Math.max(5, s.x[e].W); continue; } one[k] = 0; const u = rampAt(T, s, k * STEP - EXT); T.K[k] += (s.g - G) * u; for (const e of [0, 1]) { T.V[e][k] = Math.max(T.V[e][k], T.K[k], G + (s.x[e].V - G) * u, u < 1 && T.Q[e][k] ? G + T.Q[e][k] * GAP : 0); T.E[e][k] = Math.max(T.E[e][k], u > .999 ? s.x[e].W : 0, T.V[e][k] + 2.4); } } });
   for (const e of [0, 1]) for (let k = 0; k < n; k++) if (T.V[e][k] < G + .01 && T.Q[e][k]) { T.V[e][k] = G + T.Q[e][k] * GAP; T.E[e][k] = Math.max(T.E[e][k], T.V[e][k] + 2.4); }
-  for (let k = 0; k < n;) { if (!one[k]) { k++; continue; } let j = k; while (j < n && one[j]) j++; if (j - k < 25 && !T.all.some(s => s.one && s.d > k * STEP - EXT && s.d < j * STEP - EXT)) one.fill(0, k, j); k = j; } T.near = d => T.all.some(s => Math.abs(d - s.d) < T.half + s.L - 1); /* 역 어귀는 역이 그린다 */ T.lead = (d, e, m) => { let u = 1; for (const s of T.all) { const z = Math.abs(d - s.d) - T.half - s.L; if (z < 120 && z > -20 && Math.min(s.x[e].R.filter(r => r.t).length, s.ln[e]) < m) u = Math.min(u, z / 110); } for (const z of [-60, -30, 0, 30, 60]) { const i = clamp(Math.round((d + z + EXT) / STEP), 0, n - 1); if (T.Q[e][i] < m || T.F[i] === 1) u = Math.min(u, Math.max(0, Math.abs(z) / 70 - .1)); } return u; }; T.runs1 = []; for (let k = 0; k < n; k++) if (one[k] && !one[k - 1]) { let j = k; while (one[j]) j++; T.runs1.push([k * STEP - EXT, j * STEP - EXT]); }
+  for (let k = 0; k < n;) { if (!one[k]) { k++; continue; } let j = k; while (j < n && one[j]) j++; if (j - k < 25 && !T.all.some(s => s.one && s.d > k * STEP - EXT && s.d < j * STEP - EXT)) one.fill(0, k, j); k = j; } T.near = d => T.all.some(s => Math.abs(d - s.d) < s.half + s.L - 1); /* 역 어귀는 역이 그린다 */ T.lead = (d, e, m) => { let u = 1; for (const s of T.all) { const z = Math.abs(d - s.d) - s.half - s.L; if (z < 120 && z > -20 && Math.min(s.x[e].R.filter(r => r.t).length, s.ln[e]) < m) u = Math.min(u, z / 110); } for (const z of [-60, -30, 0, 30, 60]) { const i = clamp(Math.round((d + z + EXT) / STEP), 0, n - 1); if (T.Q[e][i] < m || T.F[i] === 1) u = Math.min(u, Math.max(0, Math.abs(z) / 70 - .1)); } return u; }; T.runs1 = []; for (let k = 0; k < n; k++) if (one[k] && !one[k - 1]) { let j = k; while (one[j]) j++; T.runs1.push([k * STEP - EXT, j * STEP - EXT]); }
   if (T.runs1.length) { const w = box3(one, 3); for (let k = 0; k < n; k++) if (w[k] > 0) { const z = Math.min(1, w[k]); T.K[k] -= G * z * (T.K[k] < G + .5 ? 1 : 0); for (const e of [0, 1]) if (T.V[e][k] < G + .5) { T.V[e][k] = Math.max(0, G * (1 - z)); if (T.E[e][k] < 5) T.E[e][k] = Math.min(T.E[e][k], 4.6 - 1.6 * z); } } } }
-function rampAt(T, s, d) { const z = clamp((Math.abs(d - s.d) - T.half - 4) / (s.L - 4), 0, 1); return 1 - z * z * (3 - 2 * z); }
+function rampAt(T, s, d) { const z = clamp((Math.abs(d - s.d) - s.half - 4) / (s.L - 4), 0, 1); return 1 - z * z * (3 - 2 * z); }
 const arr = (A, d) => { const f = clamp((d + EXT) / STEP, 0, A.length - 1.001), i = Math.floor(f); return A[i] + (A[i + 1] - A[i]) * (f - i); };
 const TK = (T, d) => arr(T.K, d); // 노선 중심에서 우리 선로까지
 const oppAt = (T, i, hd) => { // 단선에서는 마주 오는 열차가 앞 역에서 기다렸다가 우리가 지나간 뒤에 떠난다
-  const H = D.opp || (D.opp = {}); if (!T.runs1.length) return hd; if (H[i] != null) { if (D.d - D.sp.L > H[i] + D.sp.L * 1.6 + 200) { delete H[i]; return -9e3; } return H[i]; } if (hd < D.d - D.sp.L) return T.runs1.some(([a, b]) => hd > a - 60 && hd < b && D.d - D.sp.L - 900 < b) ? -9e3 : hd; const r = T.runs1.find(([a, b]) => b > D.d && a < hd + D.sp.L); if (!r) return hd; const s = T.all.find(s => s.d > r[1] - 5 || s.d + T.half > hd && s.d > D.d && s.d > r[0]); if (!s) return -9e3; return H[i] = s.d - D.sp.L / 2; };
-const LX = (T, d, l) => { const s = stationAt(T, d); return Math.abs(d - s.d) < T.half + 12 ? l + Math.sign(l) * s.h : l; };
+  const H = D.opp || (D.opp = {}); if (!T.runs1.length) return hd; if (H[i] != null) { if (D.d - D.sp.L > H[i] + D.sp.L * 1.6 + 200) { delete H[i]; return -9e3; } return H[i]; } if (hd < D.d - D.sp.L) return T.runs1.some(([a, b]) => hd > a - 60 && hd < b && D.d - D.sp.L - 900 < b) ? -9e3 : hd; const r = T.runs1.find(([a, b]) => b > D.d && a < hd + D.sp.L); if (!r) return hd; const s = T.all.find(s => s.d > r[1] - 5 || s.d + s.half > hd && s.d > D.d && s.d > r[0]); if (!s) return -9e3; return H[i] = s.d - D.sp.L / 2; };
+const LX = (T, d, l) => { const s = stationAt(T, d); return Math.abs(d - s.d) < s.half + 12 ? l + Math.sign(l) * s.h : l; };
 const sideAt = (T, s) => !s ? T.s0 : s.one || (s.isl ? -T.s0 : T.s0); // 그 역에서 문이 열리는 쪽
 const Fat = (T, d) => T.F[clamp(Math.round((d + EXT) / STEP), 0, T.n - 1)];
 const limAt = (T, d) => T.L[clamp(Math.floor((d + EXT) / STEP), 0, T.n - 1)];
@@ -199,7 +201,7 @@ function frame(now) {
   if (D.fast > 1 && !D.auto && D.i < D.to && (D.st !== 'run' || target() - D.d < (D.r.main ? 5000 : 500))) D.fast = 1;
   let q = D.hold ? 0 : el * (D.auto || D.st === 'run' ? D.fast : 1); while (q > 0 && D) { const h = Math.min(.05, q); step(h); q -= h; } if (!D) return;
   D.msgT -= el; if (D.msgT < 0) D.msg = '';
-  pipTick(el); render(el); if (D.dq) paintDash(el); if ((D.hc = (D.hc || 0) + 1) % 4 === 0) hud(); Snd.run(D.v, D.n > 0 || D.n < 0 && D.v > 3, D.r.main, Fat(D.T, D.d) === 1, D.acc, D.d);
+  camStep(el); pipTick(el); render(el); if (D.dq) paintDash(el); if ((D.hc = (D.hc || 0) + 1) % 4 === 0) hud(); Snd.run(D.v, D.n > 0 || D.n < 0 && D.v > 3, D.r.main, Fat(D.T, D.d) === 1, D.acc, D.d);
 }
 function render(el) {
   const { T } = D, X = GLX, W = WX[D.wx], camD = D.cam === 0 ? D.d : D.cam === 1 ? D.d - 8 : D.cam === 2 ? Math.floor(D.d / 260) * 260 + 190 : D.cam >= 4 ? D.d - (D.car + .5) * X_cl() : platPos(), tun = Fat(T, D.d) === 1, camTun = Fat(T, camD) === 1, og = P(T, D.cam === 3 ? camD : D.d); D.vd = camD; D.tunC = camTun; UN.uT.value = (UN.uT.value + el) % 7200;
@@ -237,17 +239,23 @@ function render(el) {
   drawCrowd(T, og, c.position, sideAt(T, T.stn[D.i]), dw ? cur : -1); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
 }
 // ---------- 객실 CCTV ----------
-const CAMN = ['뒤쪽', '가운데', '앞쪽'], camTurn = n => (Math.floor(UN.uT.value / 7) + n) % 3; // 칸마다 카메라가 셋, 7초마다 돌아가며 비춘다
+const CAMN = ['뒤쪽', '가운데', '앞쪽']; // 칸마다 카메라가 셋
 const pcCar = () => D.r.main && (LIVERY[trainKey(D.r)] || {}).pc, firstCar = () => D.r.k === '무궁화' || pcCar() ? 1 : 0, carEnd = () => D.sp.cars - (pcCar() ? 1 : 0); // 기관차와 동력차에는 객실이 없다
 function cctvTiles() { // 지금 화면에 나오는 카메라들
-  if (D.big) return [D.big]; const n = Math.min(4, carEnd() - firstCar()), s = clamp(D.car, firstCar(), carEnd() - n); return Array.from({ length: Math.min(4, n * 2) }, (_, i) => ({ car: s + i % n, end: camTurn(i + (i < n ? 0 : 1)) })); }
+  if (D.big) return [D.big]; return Array.from({ length: Math.min(4, camAll()) }, (_, i) => camAt((D.cw || 0) + i)); }
+// 모든 카메라를 차례로: 1호차부터 끝 칸까지 비추고, 다음 바퀴에는 칸마다 다른 카메라로 넘어간다
+const camAll = () => (carEnd() - firstCar()) * 3;
+function camAt(i) { const n = carEnd() - firstCar(), k = (i % (n * 3) + n * 3) % (n * 3); return { car: firstCar() + k % n, end: (Math.floor(k / n) + k % n) % 3 }; }
+function camStep(el) { // 4초(벽 화면은 6초)마다 다음 카메라. 손으로 고르면 잠시 기다린다
+  if (D.big || D.ev && D.ev.st === 'on' && D.cam !== 5) return; if (D.chold > 0) { D.chold -= el; return; } if ((D.cst = (D.cst || 0) + el) < (D.cam === 5 ? 6 : 4)) return; D.cst = 0;
+  if (D.cam === 5) { const n = Math.min(4, camAll()); D.cw = ((D.cw || 0) + n) % camAll(); D.ct = -1; } else if (pipOn()) { D.cq = ((D.cq || 0) + 1) % camAll(); const c = camAt(D.cq); D.pc = c.car; D.pe = c.end; D.pt = 9; } else return; cctvHud(); }
 function cctvNext() { if (D.pv != null) return { car: D.pc, end: pipEnd(), ev: evIn(D.pc) }; const L = cctvTiles(); D.ct = ((D.ct ?? -1) + 1) % L.length; return { ...L[D.ct], i: D.ct, n: L.length }; } // 한 번에 한 대씩 돌아가며 그린다
 function cctvDraw(t) {
   const cv = $('#cctv canvas'), g = cv.getContext('2d'), src = GLX.ren.domElement, dp = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(cv.clientWidth * dp), H = Math.round(cv.clientHeight * dp); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const cols = t.n > 1 ? 2 : 1, rows = t.n > 2 ? 2 : 1, tw = W / cols, th = H / rows, x = t.i % cols * tw, y = (t.i / cols | 0) * th, vis = src.height * (1 - (short.matches ? 0 : $('#desk').offsetHeight / innerHeight)), k = Math.min(src.width / tw, vis / th), sw = tw * k, sh = th * k;
   g.drawImage(src, (src.width - sw) / 2, (vis - sh) / 2, sw, sh, x + 1, y + 1, tw - 2, th - 2); g.fillStyle = 'rgba(0,0,0,.1)'; for (let q = y; q < y + th; q += 4) g.fillRect(x, q, tw, 1.3); // 주사선
 }
-const pipEnd = () => D.ev && D.ev.st === 'on' && D.pc === D.ev.car ? D.ev.end : camTurn(0); // 일이 벌어진 칸이면 그쪽 카메라
+const pipEnd = () => D.ev && D.ev.st === 'on' && D.pc === D.ev.car ? D.ev.end : D.pe || 0; // 일이 벌어진 칸이면 그쪽 카메라
 const pipOn = () => D.pip && D.cam !== 5 && D.cam !== 4;
 function pipTick(el) { // 운전 화면 구석의 작은 모니터: 1초에 몇 번만 새로 그린다
   if (!pipOn()) return; D.pt = (D.pt ?? 9) + el; D.ema = (D.ema ?? .03) * .95 + el * .05; if (D.pt < clamp(D.ema * 4, .12, .8)) return; D.pt = 0; const X = GLX, main = X.cam, car = D.car, c = X.pipCam || (X.pipCam = new THREE.PerspectiveCamera(74, 1.5, .08, 7000));

@@ -3,11 +3,11 @@
 const STU = { n: 20, len: 6, w: 2.1 }, STG = { n: 23, len: 6.9, w: 1.7 }; // 계단: 지하역, 지상역
 const stairOf = tun => tun ? STU : STG, stairLat = (T, s, tun) => tun ? wallOf(T, s) - 1.25 : T.g2 + 1.62 + 3.3;
 const wallOf = (T, s) => 9.6;
-const exitsOf = (T, s) => { if (s.ex) return s.ex; const L0 = s.d - T.r.sp.L / 2, tun = Fat(T, s.d) === 1, R = []; for (let j = -1; j < 4; j++) { const d = L0 + (tun ? 32 : 46.5) + 75 * j; if (d > s.d - T.half + 2 && d < s.d + T.half - (tun ? 6.5 : 8.5)) R.push(d); } return s.ex = R; };
+const exitsOf = (T, s) => { if (s.ex) return s.ex; const L0 = s.d - T.r.sp.L / 2, tun = Fat(T, s.d) === 1, R = []; for (let j = -4; j < 8; j++) { const d = L0 + (tun ? 32 : 46.5) + 75 * j; if (d > s.d - s.half + 2 && d < s.d + s.half - (tun ? 6.5 : 8.5)) R.push(d); } return s.ex = R; };
 const benchAt = (T, s, d) => !exitsOf(T, s).some(e => d + 3.3 > e - .8 && d - 3.1 < e + 7.4); // 계단과 겹치는 자리에는 의자를 두지 않는다
 const stationAt = (T, d) => { const A = T.all; let a = 0, b = A.length - 1; while (b - a > 1) { const m = a + b >> 1; if (A[m].d <= d) a = m; else b = m; } return Math.abs(A[b].d - d) < Math.abs(A[a].d - d) ? A[b] : A[a]; };
 function obstacles(T, s) {
-  if (s.obs) return s.obs; const e0 = T.g2 + 1.62, tun = Fat(T, s.d) === 1, W = wallOf(T, s), L0 = s.d - T.r.sp.L / 2, a = s.d - T.half, b = s.d + T.half, R = [], X = (step, off, fn) => { for (let j = Math.ceil((a - L0 - off) / step); L0 + off + j * step < b; j++) fn(L0 + off + j * step, j); }, add = (d1, d2, l1, l2, way) => R.push({ d1, d2, l1, l2, way });
+  if (s.obs) return s.obs; const e0 = T.g2 + 1.62, tun = Fat(T, s.d) === 1, W = wallOf(T, s), L0 = s.d - T.r.sp.L / 2, a = s.d - s.half, b = s.d + s.half, R = [], X = (step, off, fn) => { for (let j = Math.ceil((a - L0 - off) / step); L0 + off + j * step < b; j++) fn(L0 + off + j * step, j); }, add = (d1, d2, l1, l2, way) => R.push({ d1, d2, l1, l2, way });
   if (tun) X(10, 7.5, d => add(d - .33, d + .33, e0 + 3.02, e0 + 3.68)); else X(10, 0, d => add(d - .28, d + .28, e0 + 1.82, e0 + 2.38));
   const S = stairOf(tun), x = stairLat(T, s, tun); for (const e of exitsOf(T, s)) add(e - .15, e + S.len + .35, x - S.w / 2 - .1, (tun ? W : e0 + 4.2) + 1, 1);
   const pp = s.pass && T.r.main ? 3 : 1; X(20, 12.5, (d, j) => { if (!((j + 90) % pp) && benchAt(T, s, d)) add(d - 2.95, d + 3.15, tun ? W - .85 : e0 + 3.17, (tun ? W : e0 + 4.2) + 1); });
@@ -27,7 +27,7 @@ function route(T, Q, r = .28) { // 이어진 점들 사이를 장애물을 피�
 // 내린 뒤의 길. 열차가 떠나도 제자리에 있도록 노선 좌표로 둔다. 계단을 끝까지 올라 천장(지붕) 위로 사라진다
 function stairPts(T, s, e, q) { const tun = Fat(T, s.d) === 1, S = stairOf(tun), x = stairLat(T, s, tun) + (q - .5) * (S.w - .8), L = S.len - .3; return [[e - .62, x, 1.08], [e - .3, x, 1.08], [e + L, x, 1.08 + (L + .3) * .567]]; }
 function lane(T, s, q) { const e0 = T.g2 + 1.62; return Fat(T, s.d) === 1 ? e0 + 1.6 + q * .95 : q < .5 ? e0 + 1.12 + q * .7 : e0 + 2.7 + (q - .5) * .3; }
-function wayPts(d, q) { const T = D.T, s = T.stn[D.i], X = exitsOf(T, s), Y = 1.08, a = s.d - T.half + 2, b = s.d + T.half - 2, in2 = v => clamp(v, a, b), l = lane(T, s, q), O = [[d, T.g2 + 1.75, Y]], to = v => [...clearSpot(T, in2(v), l), Y];
+function wayPts(d, q) { const T = D.T, s = T.stn[D.i], X = exitsOf(T, s), Y = 1.08, a = s.d - s.half + 2, b = s.d + s.half - 2, in2 = v => clamp(v, a, b), l = lane(T, s, q), O = [[d, T.g2 + 1.75, Y]], to = v => [...clearSpot(T, in2(v), l), Y];
   if (!X.length) return [...O, to(d + (q - .5) * 9)]; const e = X.reduce((u, v) => Math.abs(v - d) < Math.abs(u - d) ? v : u), P = stairPts(T, s, e, q); O.push(to(d + Math.sign(e - d) * .8)); if (Math.abs(e - d) > 3) O.push(to(e - Math.sign(e - d) * 1.6)); O.push(...P); O.gone = 1; return O; }
 function wayOut(d, q) { const O = wayPts(d, q), R = route(D.T, O); if (O.gone) R.gone = 1; return R; }
 function aimDoor(p) { // 줄 선 사람은 실제로 선 열차의 가장 가까운 문으로 탄다. 가까운 문이 없으면 타지 않는다

@@ -21,7 +21,7 @@ function leftBehind(p, now) {
 
 // ---------- 뛰어오는 승객 ----------
 function planRunners() { // 계단이나 출구에서 뛰어와 문이 닫힐 무렵 도착한다
-  D.runs = []; if (atEnd()) return; const T = D.T, s = T.stn[D.i], X = exitsOf(T, s), side = T.side, G = T.g2, M = GLX.model, busy = crowdHour(D.t, D.r) * hubOf(s.n), n = Math.round(1 + busy * 3 + Math.random() * 1.5); if (!X.length) return;
+  D.runs = []; if (atEnd()) return; const T = D.T, s = T.stn[D.i], X = exitsOf(T, s).filter(e => Math.abs(e - s.d) < T.half + 10), side = T.side, G = T.g2, M = GLX.model, busy = crowdHour(D.t, D.r) * hubOf(s.n), n = Math.round(1 + busy * 3 + Math.random() * 1.5); if (!X.length) return;
   const doors = []; M.own.forEach((o, i) => { if (o.riders.length) for (const z of o.dz) doors.push([D.d - (i + .5) * M.cl + z, i, z]); });
   for (let j = 0; j < n; j++) { const e = X[Math.floor(Math.random() * X.length)], near = doors.filter(q => Math.abs(q[0] - e) < 24 && Math.abs(q[0] - e) > 5); if (!near.length) continue; const [d, car, z] = near[Math.floor(Math.random() * near.length)], l = lane(T, s, Math.random());
     const Q = route(T, [...stairPts(T, s, e, Math.random()).reverse(), [...clearSpot(T, d + Math.sign(e - d) * 1.5, l), 1.08], [d, G + 2.5, 1.08]]), v = 2.7 + Math.random() * .6; let len = 0; for (let i = 1; i < Q.length; i++) len += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); const at = D.wait - 4 + j * 3.2 + Math.random() * 2.5;
