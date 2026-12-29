@@ -20,7 +20,7 @@ def main(model, text, out, aux=None):
     if aux: sys.path.insert(0, aux); os.chdir(aux); import syn; R = syn.asr(); hear = lambda t, x, sr: difflib.SequenceMatcher(None, clean(voice.spoken(t)), clean(syn.hear(R, x, sr))).ratio()
     m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); ref = m.create_voice_clone_prompt(ref_audio=REF, ref_text=REFT); best = {}; tries = {}; t0 = time.time(); done = 0; N = len(L); win = 96
     while L:
-        W = L[:win]; W.sort(key=lim); mid = W[:16] if len(W) <= 16 else W[(q := min(range(0, len(W) - 15, 16), key=lambda i: -sum(tries.get(t, 0) for t in W[i:i + 16]))):q + 16]; torch.manual_seed(7 + sum(tries.get(t, 0) for t in mid) + len(L))
+        W = L[:win]; W.sort(key=lim); mid = W[:16] if len(W) <= 16 else W[(q := min(range(0, len(W) - 15, 16), key=lambda i: -sum(tries.get(t, 0) for t in W[i:i + 16]))):q + 16]; mid = mid[-3:] if max(map(lim, mid)) > 130 else mid; torch.manual_seed(7 + sum(tries.get(t, 0) for t in mid) + len(L))
         w, sr = m.generate_voice_clone(text=[say(t) for t in mid], language=['English' if t[0] == 'E' and t[2:3] == ':' else 'Korean' for t in mid], voice_clone_prompt=ref * len(mid), max_new_tokens=max(map(lim, mid)), temperature=.6, top_p=.9, subtalker_temperature=.6)
         for t, x in zip(mid, w):
             x = tidy(np.asarray(x, dtype=np.float32).copy(), sr); tries[t] = tries.get(t, 0) + 1; d = len(x) / sr; full = lim(t) / 12.5; en = t[:3] in ('EN:', 'EM:'); s = 0 if d < .7 or d > full * .97 else (1 if en or not hear else hear(t, x, sr))

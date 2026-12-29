@@ -28,6 +28,7 @@
 ## 데이터 출처
 
 - 선로·역: © OpenStreetMap 기여자(ODbL), Overture Maps 2026-12-16 배포본, wantaekchoi/seoul-subway
+- 역의 선로·승강장 배치: 위 지도 자료와 영어 위키백과. 만드는 법은 `tools/yards`
 - 1~9호선 시간표: 서울 열린데이터광장, wantaekchoi/seoul-subway 가공본 (`timetable.json`, `tools/build_timetable.py`)
 - 행정구역: 통계청 SGIS(공공누리 제1유형), southkorea/southkorea-maps
 - three.js r128 (MIT)

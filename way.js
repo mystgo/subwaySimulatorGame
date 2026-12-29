@@ -2,10 +2,10 @@
 // 좌표는 [노선 거리, 선로 중심에서 옆으로 떨어진 거리(양수), 높이]. 양쪽 승강장이 같은 모양이라 한 벌로 쓴다
 const STU = { n: 20, len: 6, w: 2.1 }, STG = { n: 23, len: 6.9, w: 1.7 }; // 계단: 지하역, 지상역
 const stairOf = tun => tun ? STU : STG, stairLat = (T, s, tun) => tun ? wallOf(T, s) - 1.25 : T.g2 + 1.62 + 3.3;
-const wallOf = (T, s) => T.W[clamp(Math.round((s.d + EXT) / STEP), 0, T.n - 1)];
+const wallOf = (T, s) => 9.6;
 const exitsOf = (T, s) => { if (s.ex) return s.ex; const L0 = s.d - T.r.sp.L / 2, tun = Fat(T, s.d) === 1, R = []; for (let j = -1; j < 4; j++) { const d = L0 + (tun ? 32 : 46.5) + 75 * j; if (d > s.d - T.half + 2 && d < s.d + T.half - (tun ? 6.5 : 8.5)) R.push(d); } return s.ex = R; };
 const benchAt = (T, s, d) => !exitsOf(T, s).some(e => d + 3.3 > e - .8 && d - 3.1 < e + 7.4); // 계단과 겹치는 자리에는 의자를 두지 않는다
-const stationAt = (T, d) => T.all.reduce((a, b) => Math.abs(b.d - d) < Math.abs(a.d - d) ? b : a);
+const stationAt = (T, d) => { const A = T.all; let a = 0, b = A.length - 1; while (b - a > 1) { const m = a + b >> 1; if (A[m].d <= d) a = m; else b = m; } return Math.abs(A[b].d - d) < Math.abs(A[a].d - d) ? A[b] : A[a]; };
 function obstacles(T, s) {
   if (s.obs) return s.obs; const e0 = T.g2 + 1.62, tun = Fat(T, s.d) === 1, W = wallOf(T, s), L0 = s.d - T.r.sp.L / 2, a = s.d - T.half, b = s.d + T.half, R = [], X = (step, off, fn) => { for (let j = Math.ceil((a - L0 - off) / step); L0 + off + j * step < b; j++) fn(L0 + off + j * step, j); }, add = (d1, d2, l1, l2, way) => R.push({ d1, d2, l1, l2, way });
   if (tun) X(10, 7.5, d => add(d - .33, d + .33, e0 + 3.02, e0 + 3.68)); else X(10, 0, d => add(d - .28, d + .28, e0 + 1.82, e0 + 2.38));

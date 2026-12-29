@@ -17,6 +17,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## ODbL 1.0
 
 `map.json`, `routes.json`, `data.js`의 선로·역·물길은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자와 Overture Maps Foundation의 자료를 가공한 것이며, [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다.
+역마다의 승강장 배치(섬식·상대식)는 위 지도 자료와 [영어 위키백과](https://en.wikipedia.org)의 역 문서(CC BY-SA 4.0)에 적힌 승강장 수와 배치표를 읽어 가렸습니다.
 
 ## 공공데이터
 

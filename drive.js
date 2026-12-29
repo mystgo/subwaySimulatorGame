@@ -27,14 +27,15 @@ function makeTrack(r, dir, trip = r.tt[dir]) {
   if (dir) { sx = sx.slice().reverse(); sy = sy.slice().reverse(); F.reverse(); }
   const T = { r, dir, n, X: sx, Y: sy, F, len: r.len };
   const every = r.s.map((_, j) => ({ n: stopName(r, dir, j), d: r.tt[dir].st[j] })), stopAt = new Set(trip.idx);
-  T.stn = trip.idx.map(j => every[j]); T.trip = trip;
-  T.pass = [...every.filter((_, j) => !stopAt.has(j)), ...r.p.map(([n, d]) => ({ n, d: dir ? r.len - d : d }))].map(s => ({ ...s, pass: true })).sort((a, b) => a.d - b.d);
+  T.g2 = r.main ? 2.3 : 2.05; T.s0 = r.main || r.k === '1' ? -1 : 1; T.trip = trip; // 한국철도와 1호선은 좌측, 서울 지하철은 우측 통행
+  every.forEach((s, j) => { s.y = r.y && r.y[dir ? r.s.length - 1 - j : j]; }); T.stn = trip.idx.map(j => every[j]);
+  T.pass = [...every.filter((_, j) => !stopAt.has(j)), ...r.p.map(([n, d], j) => ({ n, d: dir ? r.len - d : d, y: r.y && r.y[r.s.length + j] }))].map(s => ({ ...s, pass: true })).sort((a, b) => a.d - b.d);
   T.all = [...T.stn, ...T.pass].sort((a, b) => a.d - b.d);
   // 역이 없는 중간 길이 교량은 강 위로 본다
   for (let i = 0; i < n;) { let k = i; while (k < n && F[k] === F[i]) k++; const L = (k - i) * STEP, d0 = i * STEP - EXT; if (F[i] === 2 && L > 160 && L < 2200 && !T.all.some(s => s.d > d0 - 100 && s.d < d0 + L + 100)) F.fill(3, i + 3, k - 3); i = k; }
   T.half = r.sp.L / 2 + 6;
   T.W = new Float32Array(n).fill(4.6); T.ST = new Int16Array(n).fill(-1);
-  T.all.forEach((s, q) => { for (let i = Math.floor((s.d - T.half + EXT) / STEP); i <= Math.ceil((s.d + T.half + EXT) / STEP); i++) if (i >= 0 && i < n) { T.W[i] = 9.6; T.ST[i] = q; if (F[i] === 3) F[i] = 2; } });
+  T.all.forEach((s, q) => { for (let i = Math.floor((s.d - T.half + EXT) / STEP); i <= Math.ceil((s.d + T.half + EXT) / STEP); i++) if (i >= 0 && i < n) { T.W[i] = 9.6; T.ST[i] = q; if (F[i] === 3) F[i] = 2; } }); layYard(T, dir);
   // 지면 높이(교량 아래로 꺼짐)
   let G = Float64Array.from(F, f => f > 1 ? -11 : -.75); T.G = box3(G, 2);
   // 도시화 정도
@@ -54,6 +55,7 @@ function makeTrack(r, dir, trip = r.tt[dir]) {
   T.L = o; T.stW = i => T.ST[clamp(i, 0, n - 1)] >= 0;
   T.lims = []; for (let i = 1; i < n; i++) if (o[i] !== o[i - 1] && i * STEP > EXT) T.lims.push({ d: i * STEP - EXT, v: o[i] });
   T.sigs = T.stn.map((s, i) => ({ d: s.d + r.sp.L / 2 + 14, home: i })); const gap = r.main ? 1200 : 450; for (let d = 200; d < r.len; d += gap) if (!T.stW(Math.floor((d + EXT) / STEP)) && !T.sigs.some(s => s.home != null && Math.abs(s.d - d) < 120)) T.sigs.push({ d });
+  Object.defineProperty(T, 'side', { get: () => sideAt(T, !D || D.T !== T ? null : D.st === 'run' && !(D.ev && D.ev.st === 'stop') ? T.stn[Math.min(D.i + 1, T.stn.length - 1)] : T.stn[D.i]) }); // 지금 문이 열리는(열릴) 쪽
   return T;
 }
 const URB = [];
@@ -68,6 +70,25 @@ function P(T, d) { // 거리 → 위치와 방향 단위벡터
   let dx = (X[i + 1] - X[i - 1]) * (1 - f) + (X[i + 2] - X[i]) * f, dy = (Y[i + 1] - Y[i - 1]) * (1 - f) + (Y[i + 2] - Y[i]) * f; const l = Math.hypot(dx, dy) || 1;
   return { x, y, dx: dx / l, dy: dy / l };
 }
+// ---------- 역의 선로 배치 ----------
+// 글자는 노선 방향 왼쪽부터 o 우리 노선의 두 선로, t 다른 선로, P 승강장. 두 o 사이에 P가 있으면 섬식(승강장 양쪽에 선로)
+// 승강장 위의 자리는 어느 역이든 [선로 중심에서 바깥으로 잰 거리]로 적고, LX가 실제 옆 자리로 옮긴다
+const GAP = 4.3, YW = 8.4;
+function layYard(T, dir) {
+  const G = T.g2, n = T.n; T.K = new Float32Array(n).fill(G); T.E = [-1, 1].map(() => new Float32Array(n).fill(4.6)); T.V = [-1, 1].map(() => new Float32Array(n).fill(G)); // K 선로 간격의 절반, E 구조물 끝, V 가장 바깥 선로
+  T.all.forEach((s, i) => { const tun = Fat(T, s.d) === 1, far = tun ? 9.6 : G + 5.82; let y = s.y || 'oo'; if (dir) y = [...y].reverse().join(''); const a = y.indexOf('o'), b = y.lastIndexOf('o'), mid = y.slice(a + 1, b); s.isl = mid.includes('P'); s.mid = s.isl ? 0 : mid.length;
+    const gp = Math.min(i ? s.d - T.all[i - 1].d : 1e4, i < T.all.length - 1 ? T.all[i + 1].d - s.d : 1e4); let tn = 1e4; if (!tun) for (const e of [-1, 1]) for (let z = 0; z < 430; z += STEP) if (Fat(T, s.d + e * (T.half + z)) === 1) { tn = Math.min(tn, z - 5); break; } s.ramp = clamp(Math.min((gp - 2 * T.half) / 2 - 12, tn), 30, 420); // 옆 선로는 다음 역이나 터널에 닿기 전에 모인다
+    s.g = s.isl ? far - G : G + s.mid * GAP / 2; s.h = s.isl ? -far : s.g - G;
+    const cap = Math.min(tun ? 27 : 46, s.ramp * .4 + 6); s.x = [-1, 1].map(e => { let x = s.isl ? s.g : far + s.h, on = !s.isl, W = s.isl ? s.g + (tun ? 2.5 : 4.2) : far + s.h, V = s.g; const R = [], q = e < 0 ? [...y.slice(0, a)].reverse() : [...y.slice(b + 1)]; // on: 바로 앞이 승강장
+      for (let j = 0; j < q.length; j++) { const c = q[j]; if (c === 'P' && on) continue; if (c === 't') { const half = on && !R.length ? (tun ? 3.6 : 4.2) : 0, X = x + (on ? half + 1.62 : GAP); if (X > cap) break; if (half) R.push({ P: 1, a: x, b: x + half, h: 1 }); R.push({ t: X }); x = X; on = false; W = X + (tun ? 2.5 : 4.2); V = X; } else { const A = x + 1.62, more = q.slice(j + 1).includes('t'), w = more ? YW : YW * .6; if (A + w > cap + 6) break; R.push({ P: 1, a: A, b: A + w, end: !more }); x = A + w; on = true; W = x; } }
+      return { R, W, V }; });
+    const L = Math.max(tn < 60 ? 30 : 60, Math.min(s.ramp, Math.max(s.x[0].V, s.x[1].V) * 9)); s.L = L; const lo = Math.max(0, Math.floor((s.d - T.half - L + EXT) / STEP)), hi = Math.min(n - 1, Math.ceil((s.d + T.half + L + EXT) / STEP));
+    for (let k = lo; k <= hi; k++) { const u = rampAt(T, s, k * STEP - EXT); T.K[k] += (s.g - G) * u; for (const e of [0, 1]) { T.V[e][k] = Math.max(T.V[e][k], T.K[k], G + (s.x[e].V - G) * u); T.E[e][k] = Math.max(T.E[e][k], u > .999 ? s.x[e].W : 0, T.V[e][k] + 2.4); } } }); }
+function rampAt(T, s, d) { const z = clamp((Math.abs(d - s.d) - T.half - 4) / (s.L - 4), 0, 1); return 1 - z * z * (3 - 2 * z); }
+const arr = (A, d) => { const f = clamp((d + EXT) / STEP, 0, A.length - 1.001), i = Math.floor(f); return A[i] + (A[i + 1] - A[i]) * (f - i); };
+const TK = (T, d) => arr(T.K, d); // 노선 중심에서 우리 선로까지
+const LX = (T, d, l) => { const s = stationAt(T, d); return Math.abs(d - s.d) < T.half + 12 ? l + Math.sign(l) * s.h : l; };
+const sideAt = (T, s) => s && s.isl ? -T.s0 : T.s0; // 그 역에서 문이 열리는 쪽
 const Fat = (T, d) => T.F[clamp(Math.round((d + EXT) / STEP), 0, T.n - 1)];
 const limAt = (T, d) => T.L[clamp(Math.floor((d + EXT) / STEP), 0, T.n - 1)];
 
@@ -103,14 +124,14 @@ async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[d
   $('#wait').hidden = false; const pct = f => { $('#wait b').textContent = Math.round(f * 100) + '%'; }; pct(0); await Promise.all([loadThree(), loadAssets(pct)]); await new Promise(q => setTimeout(q, 30)); await (document.fonts ? document.fonts.load('700 20px "IBM Plex Sans KR"', '역') : 0);
   $('#drive').hidden = false; $('#modal').hidden = true;
   if (!GLX) initGL(); $('#wait').hidden = true;
-  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); T.g2 = r.main ? 2.3 : 2.05; T.side = r.main || r.k === '1' ? -1 : 1; // 한국철도는 좌측, 서울 지하철은 우측 통행
+  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip);
   const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, bank: 0, pitch: 0, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
-  planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
+  planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
   $('#lesson').hidden = true; if (!auto && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = gset.pip ?? !D.lesson; hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
 }
-function clearWorld() { if (!GLX) return; for (const g of GLX.chunks.values()) dropChunk(g); GLX.chunks.clear(); for (const k in GLX.trains) for (const s of [GLX.trains[k].own, ...GLX.trains[k].other]) s.forEach(o => o.visible = false); }
+function clearWorld() { if (!GLX) return; dropYard(); for (const g of GLX.chunks.values()) dropChunk(g); GLX.chunks.clear(); for (const k in GLX.trains) for (const s of [GLX.trains[k].own, ...GLX.trains[k].other]) s.forEach(o => o.visible = false); }
 function dropChunk(g) { GLX.root.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); }
 function endDrive() { if (!D) return; D = null; endHold(); Snd.stop(); clearWorld(); $('#drive').hidden = true; resizeMap(); }
 const target = () => D.T.stn[D.i + 1].d + D.sp.L / 2;
@@ -123,8 +144,8 @@ function planLeg() { // 이 구간의 목표 속도 곡선과 계획 시간
 const accel = (v, n) => { const { a, vmax } = D.sp, vb = vmax / 3.6 * .42; return a * n / 5 * (v < vb ? 1 : vb / v * (v > vmax / 3.6 * 1.03 ? 0 : 1)); };
 function say(t, voice = true, pre) { const q = [].concat(t); t = q.filter(s => !/^E[NM]:/.test(s)).join(' '); D.msg = t; D.msgT = Math.max(5, t.length * .11); if (voice) Snd.say(q, D.r.k, pre); }
 function announce() { // 이번 역, 내리실 문, 갈아타는 곳. 문장마다 녹음 파일(voice/)이 따로 있어 배열로 돌려준다
-  const s = D.T.stn[D.i + 1], p = P(D.T, s.d), side = D.T.side < 0 ? '왼쪽' : '오른쪽', tr = new Set(); for (const q of STN) if (Math.hypot(q.x - p.x, q.y - p.y) < 420) for (const k of q.lines) if (k !== D.r.k && !isMain(k)) tr.add(lineName(k));
-  const last = D.i + 1 >= D.T.stn.length - 1, w = [...tr].slice(0, 4); return [D.r.main ? `우리 열차는 잠시 후 ${s.n}역에 도착하겠습니다.` : `이번 역은 ${s.n}, ${s.n}역입니다.`, ...(last ? ['이 역은 우리 열차의 종착역입니다.'] : []), `내리실 문은 ${side}입니다.`, ...(!D.r.main && w.length ? [`${w.join(', ')}${/선$/.test(w[w.length - 1]) ? '으로' : ' 노선으로'} 갈아타실 분은 이번 역에서 내리시기 바랍니다.`] : []), `${D.r.main ? 'EM' : 'EN'}:${s.n}`, ...(last ? ['EN:last'] : []), `EN:${D.T.side < 0 ? 'left' : 'right'}`];
+  const s = D.T.stn[D.i + 1], p = P(D.T, s.d), ds = sideAt(D.T, s), side = ds < 0 ? '왼쪽' : '오른쪽', tr = new Set(); for (const q of STN) if (Math.hypot(q.x - p.x, q.y - p.y) < 420) for (const k of q.lines) if (k !== D.r.k && !isMain(k)) tr.add(lineName(k));
+  const last = D.i + 1 >= D.T.stn.length - 1, w = [...tr].slice(0, 4); return [D.r.main ? `우리 열차는 잠시 후 ${s.n}역에 도착하겠습니다.` : `이번 역은 ${s.n}, ${s.n}역입니다.`, ...(last ? ['이 역은 우리 열차의 종착역입니다.'] : []), `내리실 문은 ${side}입니다.`, ...(!D.r.main && w.length ? [`${w.join(', ')}${/선$/.test(w[w.length - 1]) ? '으로' : ' 노선으로'} 갈아타실 분은 이번 역에서 내리시기 바랍니다.`] : []), `${D.r.main ? 'EM' : 'EN'}:${s.n}`, ...(last ? ['EN:last'] : []), `EN:${ds < 0 ? 'left' : 'right'}`];
 }
 function doorAction() {
   if (!D) return; const S = D.i < D.to ? target() : 0;
@@ -181,28 +202,29 @@ function render(el) {
   for (const [i, g] of X.chunks) { const z = Math.abs((i + .5) * CH - camD) - 50, lv = z < [30, 60, 90][X.q], tv = z < [60, 120, 220][X.q], u = g.userData; if (u.lv === lv && u.tv === tv) continue; u.lv = lv; u.tv = tv; for (const o of g.children) { if (o.userData.sl) o.geometry = lv ? X.sleeper : X.sleeper0; else if (o.userData.tu) o.visible = tv; } }
   // 출입문과 승객
   const dw = D.st === 'dwell'; if (dw) D.openT += el; else if (D.st === 'run') D.shutT += el; if (D.pv == null) { moveWalkers(el * (D.fast || 1)); eventTick(el); } if (!D.occ) { D.ld = loadNow(); initRiders(); } D.open = clamp(D.open + doorWant(dw) * el * .55, 0, 1); const cur = T.all.indexOf(T.stn[D.i]);
-  for (const g of X.chunks.values()) { for (const m of g.userData.doors) moveDoors(m, m.userData.s === cur && m.userData.side === T.side ? D.open : 0); }
+  for (const g of X.chunks.values()) { for (const m of g.userData.doors) moveDoors(m, m.userData.s === cur && m.userData.side === sideAt(T, T.stn[D.i]) ? D.open : 0); }
   if (X.sigDirty || (D.fc = (D.fc || 0) + 1) % 10 === 0) { X.sigDirty = 0; lightSignals(T); }
   // 열차
-  const M = X.model, cp = X.cam.position; X.riders = []; const tile = D.cam === 5 ? cctvNext() : null; if (tile) { const q = P(T, D.d - (tile.car + .5) * M.cl), l = T.side * T.g2; cp.set(q.x + q.dy * l - og.x, 3, -(q.y - q.dx * l - og.y)); } if (D.cam === 0) M.own.forEach(o => o.visible = false); else { placeTrain(M.own, M.cl, T, D.d, T.side, false, og, cp); const k = D.open * D.open * (3 - 2 * D.open); if (Math.abs(k - (M.dk ?? -1)) > .001) { M.dk = k; slideDoors(M.own, T.side, k, M.doorW); } }
-  let n = 0; eachTrain(D.r, D.t % 86400, (dir, i, p) => { if (dir === D.dir || n > 1) return; const hd = D.r.len - p.d - D.sp.L / 2; if (hd > camD - 500 && hd < camD + 1450) placeTrain(M.other[n++], M.cl, T, hd, -T.side, true, og, cp); }); for (; n < 2; n++) M.other[n].forEach(o => o.visible = false);
+  const M = X.model, cp = X.cam.position; X.riders = []; const tile = D.cam === 5 ? cctvNext() : null; if (tile) { const q = P(T, D.d - (tile.car + .5) * M.cl), l = T.s0 * TK(T, D.d - (tile.car + .5) * M.cl); cp.set(q.x + q.dy * l - og.x, 3, -(q.y - q.dx * l - og.y)); } if (D.cam === 0) M.own.forEach(o => o.visible = false); else { placeTrain(M.own, M.cl, T, D.d, T.s0, false, og, cp); const k = D.open * D.open * (3 - 2 * D.open); if (Math.abs(k - (M.dk ?? -1)) > .001) { M.dk = k; slideDoors(M.own, sideAt(T, T.stn[D.i]), k, M.doorW); } }
+  let n = 0; eachTrain(D.r, D.t % 86400, (dir, i, p) => { if (dir === D.dir || n > 1) return; const hd = D.r.len - p.d - D.sp.L / 2; if (hd > camD - 500 && hd < camD + 1450) placeTrain(M.other[n++], M.cl, T, hd, -T.s0, true, og, cp); }); for (; n < 2; n++) M.other[n].forEach(o => o.visible = false);
   const hl = .04 + .96 * (X.night || 0); for (const s of [M.own, ...M.other]) { const h = s[0].getObjectByName('hl'); h.material.opacity = hl * .45; h.scale.setScalar(1.2 + 1.6 * hl); }
+  yardTick(T, og);
   // 카메라
-  const c = X.cam, G = T.side * T.g2, w = (d, lat, y) => { const q = P(T, d); return new THREE.Vector3(q.x + q.dy * lat - og.x, y, -(q.y - q.dx * lat - og.y)); }; c.up.set(0, 1, 0);
+  const c = X.cam, S0 = T.s0, G = S0 * TK(T, D.d), w = (d, lat, y) => { const q = P(T, d); return new THREE.Vector3(q.x + q.dy * lat - og.x, y, -(q.y - q.dx * lat - og.y)); }, wl = (d, lat, y) => w(d, LX(T, d, lat), y); c.up.set(0, 1, 0);
   if (D.cam === 0) { // 운전실: 곡선에서 기울고 제동에 쏠리며 레일 이음매에 흔들린다
     const a = P(T, D.d - 20), b = P(T, D.d + 20), cv = Math.atan2(a.dx * b.dy - a.dy * b.dx, a.dx * b.dx + a.dy * b.dy) / 40, g = clamp(D.v * D.v * cv / 9.8, -.09, .09), k = Math.min(1, el * 2.2); D.bank += (g - D.bank) * k; D.pitch += (D.acc * .012 - D.pitch) * Math.min(1, el * 3.5);
-    const s = Math.min(1, D.v / 28), jt = Math.exp(-((D.d % 25) / 2.2)) * s, sway = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1; c.position.copy(w(D.d - .6, G + T.side * -.42 + Math.sin(D.d * .043) * .018 * s * sway, 2.62 + (Math.sin(D.d * .31) * .006 * s - jt * .012) * sway));
-    c.lookAt(w(D.d + 42, G * (1 - .02), 2.05 + D.pitch * 42)); c.rotateZ(D.bank * .55 + Math.sin(D.d * .06) * .0016 * s * sway); c.fov = innerWidth < innerHeight ? 76 : 58;
-  } else if (D.cam === 1) { const z = D.orbit.z; if (tun) { c.position.copy(w(D.d + 24, G + T.side * -3.4, 3.1)); c.lookAt(w(D.d - 6, G, 2)); } else { const e = D.orbit.e, R = 34 * z, q = P(T, D.d - 12), an = Math.atan2(q.dy, q.dx) + D.orbit.a * T.side * -1, o = w(D.d - 12, G, 2.2); c.position.set(o.x + Math.cos(an) * R * Math.cos(e), Math.max(1.6, 2.2 + R * Math.sin(e)), o.z - Math.sin(an) * R * Math.cos(e)); c.lookAt(o); } c.fov = 46; }
-  else if (D.cam === 3 && D.look != null) evCam(c, w, G, el);
-  else if (D.cam === 3) { const G2 = T.side * (T.g2 + 1.62), ap = clamp(Math.abs(D.d - 30 - camD) / 60, 0, 1), o = D.orbit, a = (D.pa ?? 0); c.position.copy(w(camD, G2 + T.side * 2.55, 1.08 + 1.62)); const tg = w(camD - 17 * Math.cos(a), G2 + T.side * (1.15 - 17 * Math.sin(a)), 1.08 + 1.42); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 72 : 54; }
+    const s = Math.min(1, D.v / 28), jt = Math.exp(-((D.d % 25) / 2.2)) * s, sway = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1; c.position.copy(w(D.d - .6, G + S0 * -.42 + Math.sin(D.d * .043) * .018 * s * sway, 2.62 + (Math.sin(D.d * .31) * .006 * s - jt * .012) * sway));
+    c.lookAt(w(D.d + 42, S0 * TK(T, D.d + 42) * .98, 2.05 + D.pitch * 42)); c.rotateZ(D.bank * .55 + Math.sin(D.d * .06) * .0016 * s * sway); c.fov = innerWidth < innerHeight ? 76 : 58;
+  } else if (D.cam === 1) { const z = D.orbit.z; if (tun) { c.position.copy(w(D.d + 24, S0 * (TK(T, D.d + 24) - 3.4), 3.1)); c.lookAt(w(D.d - 6, S0 * TK(T, D.d - 6), 2)); } else { const e = D.orbit.e, R = 34 * z, q = P(T, D.d - 12), an = Math.atan2(q.dy, q.dx) + D.orbit.a * S0 * -1, o = w(D.d - 12, G, 2.2); c.position.set(o.x + Math.cos(an) * R * Math.cos(e), Math.max(1.6, 2.2 + R * Math.sin(e)), o.z - Math.sin(an) * R * Math.cos(e)); c.lookAt(o); } c.fov = 46; }
+  else if (D.cam === 3 && D.look != null) evCam(c, wl, T.side * T.g2, el);
+  else if (D.cam === 3) { const S3 = sideAt(T, stationAt(T, camD)), G2 = S3 * (T.g2 + 1.62), ap = clamp(Math.abs(D.d - 30 - camD) / 60, 0, 1), o = D.orbit, a = (D.pa ?? 0); c.position.copy(wl(camD, G2 + S3 * 2.55, 1.08 + 1.62)); const tg = wl(camD - 17 * Math.cos(a), G2 + S3 * (1.15 - 17 * Math.sin(a)), 1.08 + 1.42); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 72 : 54; }
   else if (D.cam === 4) { // 객실: 차 안에 서서 둘러본다
     strollCabin(el); const o = M.own[D.car], s = Math.min(1, D.v / 28), y = D.ya ?? (D.ya = .16), cy = Math.cos(D.pb || 0); lcdScreen(); c.position.set((D.r.main ? 0 : -.1) + Math.sin(D.d * .043) * .012 * s, 2.72 + Math.sin(D.d * .31) * .004 * s, D.wz); c.position.y += Math.sin((D.bob || 0) * 8.2) * .018 * Math.min(1, Math.abs(D.wv || 0)); const tg = new THREE.Vector3(Math.sin(y) * cy * 5 + c.position.x, c.position.y + Math.sin(D.pb || 0) * 5 - .35, c.position.z + Math.cos(y) * cy * 5); o.localToWorld(c.position); o.localToWorld(tg); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 84 : 66; }
   else if (tile) { // 객실 CCTV: 천장 구석에서 내려다본다
     const o = M.own[tile.car], mid = tile.end === 1, e = tile.end === 2 ? 1 : -1; lcdScreen(); c.position.set(tile.end ? -.42 : .42, 3.02, mid ? M.cl * .02 : e * M.cl * (e > 0 && tile.car === 0 || e < 0 && tile.car === D.sp.cars - 1 ? .24 : .34)); const tg = new THREE.Vector3(-c.position.x * .6, 1.3, c.position.z - e * 4.6); o.localToWorld(c.position); o.localToWorld(tg); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 84 : 74; evTile(c, o, tile); }
-  else { c.position.copy(w(camD, camTun ? G - T.side * 3.4 : -T.side * (T.g2 + 4.4), camTun ? 2.8 : 2.3)); c.lookAt(w(D.d - 6, G, 2)); c.fov = clamp(70 - Math.abs(camD - D.d) * .16, 30, 70); }
+  else { c.position.copy(w(camD, S0 * (camTun ? TK(T, camD) - 3.4 : -TK(T, camD) - 4.4), camTun ? 2.8 : 2.3)); c.lookAt(w(D.d - 6, S0 * TK(T, D.d - 6), 2)); c.fov = clamp(70 - Math.abs(camD - D.d) * .16, 30, 70); }
   { const nr = D.cam >= 4 ? .08 : .3; if (c.near !== nr) { c.near = nr; if (X.tm) X.tm.gls.opacity = D.cam >= 4 ? .08 : .42; } } c.updateProjectionMatrix(); updateLight(el, D.cam >= 2 ? camTun : tun, camTun, c.position, og); moveTraffic(T, el, og); const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); if (D.cam === 0) f.set(og.dx, 0, -og.dy); updateWeather(el, D.cam >= 4 || (D.cam >= 2 ? camTun : tun), f, c.position);
-  drawCrowd(T, og, c.position, T.side, dw ? cur : -1); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
+  drawCrowd(T, og, c.position, sideAt(T, T.stn[D.i]), dw ? cur : -1); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
 }
 // ---------- 객실 CCTV ----------
 const CAMN = ['뒤쪽', '가운데', '앞쪽'], camTurn = n => (Math.floor(UN.uT.value / 7) + n) % 3; // 칸마다 카메라가 셋, 7초마다 돌아가며 비춘다
@@ -259,7 +281,7 @@ const loadName = i => atEnd() ? (aboard(i) ? '내리는 중' : '모두 내림') 
 const X_cl = () => D.sp.L / D.sp.cars;
 function platPos() { // 승강장 시점: 서 있는 역이거나 곧 들어갈 역
   if (D.look != null) return D.look;
-  const T = D.T, h = D.sp.L / 2, near = D.st !== 'run' || D.i >= D.to ? D.i : D.d - (T.stn[D.i].d + h) < 260 ? D.i : D.i + 1; return T.stn[near].d + h - (D.r.main ? 34 : 24); }
+  const T = D.T, h = D.sp.L / 2, near = D.st !== 'run' || D.i >= D.to ? D.i : D.d - (T.stn[D.i].d + h) < 260 ? D.i : D.i + 1; const s = T.stn[near], v = s.d + h - (D.r.main ? 34 : 24), e = exitsOf(T, s).find(e => v > e - 1.5 && v < e + 8.5); return e == null ? v : e - 1.6; } // 계단 벽 속에 서지 않는다
 function cabFrame(r) { // 앞유리 모양은 차량 앞모습에 맞춘다
   const F = r.main ? null : faceOf(r), k = r.main ? (r.k === '무궁화' ? 'loco' : 'hsr') : F.t, W = { kor: 'M40 600 L58 120 Q64 46 140 42 L860 42 Q936 46 942 120 L960 600Z', smart: 'M48 600 L66 78 Q70 44 106 42 L894 42 Q930 44 934 78 L952 600Z', old: 'M30 600 L44 66 Q46 44 70 42 L640 42 Q656 43 656 58 L664 600Z M716 600 L706 58 Q706 43 722 42 L930 42 Q954 44 956 66 L970 600Z', aero: 'M8 600 Q20 200 120 70 Q142 42 190 40 L810 40 Q858 42 880 70 Q980 200 992 600Z', lrt: 'M16 600 L30 70 Q34 38 72 36 L928 36 Q966 38 970 70 L984 600Z', hsr: 'M60 600 Q70 210 190 110 Q240 74 330 72 L670 72 Q760 74 810 110 Q930 210 940 600Z', loco: 'M34 600 L52 96 Q54 70 80 68 L560 68 Q574 69 574 84 L580 600Z M632 600 L626 84 Q626 69 640 68 L920 68 Q946 70 948 96 L966 600Z' }[k];
   $('#frame').innerHTML = `<path d="M0 0H1000V600H0Z ${W}" fill="url(#tp)" fill-rule="evenodd"/><path d="${W}" fill="none" stroke="#040506" stroke-width="11"/><path d="${W}" fill="none" stroke="#5d6a6d" stroke-width="1.6" opacity=".55"/>${k === 'lrt' || k === 'hsr' ? '' : '<path d="M96 48 H' + (k === 'old' ? 640 : k === 'loco' ? 560 : 904) + ' V104 Q' + (k === 'old' || k === 'loco' ? 340 : 500) + ' 112 90 104Z" fill="url(#sd)"/>'}<path d="M0 578 Q500 540 1000 578 V600 H0Z" fill="url(#cw)"/>`; }
