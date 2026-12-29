@@ -8,7 +8,7 @@ function panelHome() {
   const kinds = [...new Set(ROUTES.map(r => r.k))], num = kinds.filter(k => /^\d$/.test(k)).sort(), etc = kinds.filter(k => !/^\d$/.test(k) && !isMain(k));
   const chip = (k, c) => `<button data-k="${esc(k)}" class="${c} ${focus && focus !== k ? 'off' : ''}" style="--c:${ROUTES.find(r => r.k === k).c};--t:${inkOn(ROUTES.find(r => r.k === k).c)}">${c ? k : esc(lineName(k))}</button>`;
   const list = focus ? ROUTES.filter(r => r.k === focus) : ROUTES.filter(r => ['2호선 순환', '1호선 경인', '경부선 KTX', '강릉선 KTX-이음', '경부선 ITX-새마을', '영동선 무궁화'].includes(r.n));
-  body.innerHTML = `${focus ? '' : '<button class="go first" data-lesson>처음이라면, 연습 운전 (약 3분)</button>'}<h2>서울 지하철</h2><div class="chips">${num.map(k => chip(k, 'num')).join('')}</div>
+  body.innerHTML = `${focus ? '' : '<button class="go first" data-lesson>처음이라면, 연습 운전 (약 3분)</button>' + misCard()}<h2>서울 지하철</h2><div class="chips">${num.map(k => chip(k, 'num')).join('')}</div>
   <h2>간선 철도</h2><div class="chips">${MAIN.map(k => chip(k, '')).join('')}</div>
   <h2>수도권 전철</h2><div class="chips">${etc.map(k => chip(k, '')).join('')}</div>
   <h2>${focus ? esc(lineName(focus)) + ' 운행 계통' : '바로 운전하기'}</h2>${list.map(r => `<div class="row"><div><b>${esc(r.n)}</b><span class="dim">${r.loop ? '성수에서 한 바퀴' : esc(r.s[0][0] + '–' + r.s[r.s.length - 1][0])} · ${r.s.length}역 · ${(r.len / 1000).toFixed(0)}km${best[r.n] ? ' · 최고 ' + best[r.n] + '점' : ''}</span></div><button class="go" data-drive="${r.id}">운전</button></div>`).join('')}
@@ -68,7 +68,7 @@ function showResult(r, dir, L, o = {}) {
 const NAMES = ['비상', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', 'N', 'P1', 'P2', 'P3', 'P4', 'P5']; // -8 … 5
 function buildLever() { $('#notches').innerHTML = NAMES.map((n, i) => `<i class="${i > 8 ? 'p' : i === 0 ? 'e' : ''}">${n}</i>`).join(''); }
 function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2) D.eb++; if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
-function toggleAuto() { D.auto = !D.auto; if (D.auto) { if (D.n === -8 && D.v > .05) D.eb1 = true; if (D.eb1) say('비상 제동으로 완전히 멈춘 뒤 자동운전을 시작합니다.', false); } else if (!D.eb1) D.n = D.v > .5 ? 0 : -5; hud(true); }
+function toggleAuto() { if (D.mi) return say('미션 중에는 직접 운전해야 합니다.', false); D.auto = !D.auto; if (D.auto) { if (D.n === -8 && D.v > .05) D.eb1 = true; if (D.eb1) say('비상 제동으로 완전히 멈춘 뒤 자동운전을 시작합니다.', false); } else if (!D.eb1) D.n = D.v > .5 ? 0 : -5; hud(true); }
 function hud(all) {
   if (!D) return; const { T, sp } = D, S = D.i < D.to ? target() : D.d, rem = S - D.d, k = D.v * 3.6, lim = limAt(T, D.d), nx = T.stn[D.i + 1], cur = T.stn[D.i];
   const sg = D.st === 'dwell' ? [T.stn[D.i - 1]?.n || '', cur.n, D.i < D.to ? nx.n : ''] : [cur.n, nx.n, T.stn[D.i + 2]?.n || ''];
@@ -81,7 +81,7 @@ function hud(all) {
   const n = D.eb1 ? -8 : D.n; $('#grip').style.top = 8 + (n + 8.5) / 14 * ($('#lever').clientHeight - 16) + 'px'; $('#lever').setAttribute('aria-valuenow', n); $('#lever').setAttribute('aria-valuetext', NAMES[n + 8]); [...$('#notches').children].forEach((e, i) => e.classList.toggle('on', i === n + 8));
   $('#warn').textContent = D.st !== 'run' ? '' : D.eb1 ? '비상 제동' : k > lim + 2 ? `과속, 제한 ${lim}km/h` : ''; $('#caption').textContent = D.msg;
   const b = a => $(`#tools [data-a=${a}]`); const tx = (a, s) => { b(a).lastElementChild.textContent = s; }; tx('fast', D.fast + '배속'); b('auto').classList.toggle('on', D.auto); b('fast').classList.toggle('on', D.fast > 1); tx('sound', Snd.on ? '소리 끄기' : '소리 켜기'); tx('cam', ['운전실', '객실', '바깥', '선로변', '승강장'][CAMS.indexOf(D.cam)] || '시점'); b('cctv').classList.toggle('on', D.cam === 5 || pipOn()); evHud(); cctvHud(); $('#cars').hidden = D.cam < 4 || D.cam === 5 && !D.big && D.sp.cars - firstCar() <= 4; $('#cars [data-k]').hidden = !(D.cam === 5 && D.big); $('#walk').hidden = D.cam !== 4; if (D.cam === 4) $('#cars b').textContent = `${D.car + 1}호차`; if (D.cam === 5) { const L = cctvTiles(); $('#cars b').textContent = D.big ? `${D.big.car + 1}호차 ${CAMN[D.big.end]}` : `${L[0].car + 1}~${Math.max(...L.map(t => t.car)) + 1}호차`; }
-  drawGuide(); if (D) drawDash(k, lim, guideOn() && D.cg ? D.cg.v : null, rem, late, next, pas);
+  misHud(); drawGuide(); if (D) drawDash(k, lim, guideOn() && D.cg ? D.cg.v : null, rem, late, next, pas);
 }
 const CAMS = [0, 4, 1, 2, 3];
 const act = { cam() { D.cam = CAMS[(CAMS.indexOf(D.cam) + 1) % 5]; D.pa = 0; D.pb = 0; }, cctv() { if (D.cam === 5) { D.big = null; D.cam = D.cam0 || 0; D.pip = true; } else if (D.cam === 4) { D.cam = 0; D.pip = true; } else D.pip = !D.pip; D.pt = 9; gset.pip = D.pip; gsave(); }, wall() { D.big = null; D.cam0 = D.cam; D.cam = 5; D.car = D.pc; D.ct = -1; }, menu() { const t = $('#tools'), o = t.classList.toggle('open'); t.querySelector('[data-a=menu]').setAttribute('aria-expanded', o); }, fast() { const o = [1, 2, 5, 10]; D.fast = o[(o.indexOf(D.fast) + 1) % 4]; if (D.fast > 1 && !D.auto && D.st === 'run' && target() - D.d < (D.r.main ? 5000 : 500)) { D.fast = 1; say('역이 가까워 배속을 쓸 수 없습니다.', false); } }, auto: toggleAuto, guide() { gset.on = gset.on === 0 ? 1 : 0; gsave(); if (gset.on && D.auto) toggleAuto(); }, sound() { Snd.mute(Snd.on); }, quit() { const { r, dir, log, t, wx } = D, trip = D.T.trip; simT = t % 86400; endDrive(); showResult(r, dir, log, { trip, wx }); } };
@@ -120,6 +120,7 @@ addEventListener('keydown', e => {
 $('#speeds').onclick = e => { const x = e.target.dataset.x; if (x == null) return; rate = +x; [...$('#speeds').children].forEach(b => b.classList.toggle('on', b === e.target)); };
 body.onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.lesson != null) { Snd.start(); b.disabled = true; startLesson().catch(e => { console.error(e); endDrive(); $('#wait').hidden = true; b.textContent = '불러오지 못했습니다. 다시 시도'; }).finally(() => { b.disabled = false; }); return; }
+  if (d.mis != null) return panelMission(); if (d.day != null) return misDialog(dailyMis()); if (d.m) return misDialog(ALLM.find(m => m.id === d.m));
   if (d.k != null) { focus = d.k && d.k !== focus ? d.k : null; cv.dirty = true; if (focus) fit(ROUTES.filter(r => r.k === focus)); panelHome(); }
   else if (d.drive) { const r = ROUTES[+d.drive]; driveDialog(r, 0, 0); } else if (d.back != null) panelHome();
   else if (d.follow != null) { follow = !follow; if (follow && view.s < .02) view.s = sel.r.main ? .01 : .03; cv.dirty = true; panelTrain(); }

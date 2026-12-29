@@ -18,7 +18,7 @@ function trapOpen() { const q = D.trap; if (q && q.t >= 1.2 && q.t < 1.24) q.go 
 const trapHeld = () => D.trap && D.trap.t >= 1 && D.trap.t < 1.24;
 const BAGSAY = '출입문에 가방이 끼어 문을 다시 열겠습니다.', lateNight = () => { const h = D.t / 3600 % 24; return h > 20.5 || h < 4; }, anyone = () => Math.floor(Math.random() * 14), person = (c, o) => ({ c, q: Math.random(), s: .97 + Math.random() * .05, ...o });
 // ---------- 다음 구간에 무슨 일이 생길지 정한다 ----------
-function planEvent() { // 자리(통로 한 곳)를 미리 비워 두도록 역에서 정한다
+function planEvent() { if (D.mi) return misEvent(); // 자리(통로 한 곳)를 미리 비워 두도록 역에서 정한다
   D.nx = null; D.snag = !D.lesson && !atEnd() && D.i > D.from && Math.random() < .24; if (D.lesson || atEnd()) return; D.quiet = (D.quiet || 0) + 1; if (Math.random() > (D.quiet > 1 ? .75 : .4)) return;
   const late = lateNight(), L = Object.keys(EV).map(k => [k, k === D.lastEv ? 0 : EV[k].w * (k === 'drunk' ? late ? 3 : .6 : 1)]), k = draw1(L, Math.random() * L.reduce((a, b) => a + b[1], 0)); setEvent(k); }
 function setEvent(k, car) { const lo = Math.max(1, firstCar()), hi = Math.min(D.sp.cars - 2, carEnd() - 1), M = GLX.model; car = car ?? lo + Math.floor(Math.random() * Math.max(1, hi - lo + 1)); const o = M.own[car]; if (!o || !o.dz.length || !o.riders.length) return;

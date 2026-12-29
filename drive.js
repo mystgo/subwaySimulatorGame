@@ -130,15 +130,15 @@ const Snd = {
 
 // ---------- 운행 ----------
 let threeP; const loadThree = () => threeP || (threeP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = ok; s.onerror = () => { threeP = null; no(new Error('three')); }; document.head.append(s); }));
-async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false }) {
+async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null }) {
   $('#wait').hidden = false; const pct = f => { $('#wait b').textContent = Math.round(f * 100) + '%'; }; pct(0); await Promise.all([loadThree(), loadAssets(pct)]); await new Promise(q => setTimeout(q, 30)); await (document.fonts ? document.fonts.load('700 20px "IBM Plex Sans KR"', '역') : 0);
   $('#drive').hidden = false; $('#modal').hidden = true;
   if (!GLX) initGL(); $('#wait').hidden = true;
-  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip);
-  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, bank: 0, pitch: 0, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
+  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); if (mi) misSlow(T, mi, from);
+  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, bank: 0, pitch: 0, mi: mi && { m: mi }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
   planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.${gset.look ? '' : ' 화면을 옆으로 밀면 운전실을 둘러볼 수 있습니다.'}`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
-  $('#lesson').hidden = true; if (!auto && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = gset.pip ?? !D.lesson; hud();
+  $('#lesson').hidden = true; if (!auto && !mi && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = mi ? false : gset.pip ?? !D.lesson; if (mi) misInit(mi); hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
 }
 function clearWorld() { if (!GLX) return; dropYard(); for (const g of GLX.chunks.values()) dropChunk(g); GLX.chunks.clear(); for (const k in GLX.trains) for (const s of [GLX.trains[k].own, ...GLX.trains[k].other]) s.forEach(o => o.visible = false); }
@@ -169,14 +169,14 @@ function doorAction() {
 function arrive(e) {
   const late = D.t - D.due, m = D.r.main, a = Math.abs(e);
   const s1 = clamp(40 * (1 - Math.max(0, a - .3) / D.sp.tol), 0, 40) * (D.redo ? .4 : 1), tl = m ? 60 : 15, s2 = clamp(30 * (1 - (Math.max(0, late < 0 ? -late - 45 - D.plan * .08 : late - tl) / (m ? 400 : 90))), 0, 30), s3 = clamp(30 - D.jerk * 3 - D.over * 1.5 - D.eb * 12, 0, 30);
-  D.i++; const ea = evScore(), en = D.evn, sc = clamp(Math.round(s1 + s2 + s3) + ea, 0, 100); D.log.push({ ea, en,  n: D.T.stn[D.i].n, e, late, sc, eb: D.eb, redo: D.redo, jerk: D.jerk, auto: D.usedAuto || D.auto }); D.st = 'dwell'; D.n = -5; D.v = 0; D.openT = D.shutT = 0; Snd.air(); D.wait = Math.min(D.sp.dwell, m ? 25 : 15); D.dep = D.t + D.wait + 8; D.jerk = D.over = D.eb = D.redo = 0; D.usedAuto = false; Snd.door(); planLeg();
+  D.i++; const ea = evScore(), en = D.evn, sc = clamp(Math.round(s1 + s2 + s3) + ea, 0, 100); D.log.push({ ea, en, over: D.over, n: D.T.stn[D.i].n, e, late, sc, eb: D.eb, redo: D.redo, jerk: D.jerk, auto: D.usedAuto || D.auto }); D.st = 'dwell'; D.n = -5; D.v = 0; D.openT = D.shutT = 0; Snd.air(); D.wait = Math.min(D.sp.dwell, m ? 25 : 15); D.dep = D.t + D.wait + 8; D.jerk = D.over = D.eb = D.redo = 0; D.usedAuto = false; Snd.door(); planLeg();
   say(D.i >= D.to ? `종착역 ${D.T.stn[D.i].n}에 도착했습니다. ${sc}점` : `${D.T.stn[D.i].n} 정차 ${sc}점 · 오차 ${(a * 100).toFixed(0)}cm${en ? ` · ${en} ${ea > 0 ? '+' : ''}${ea}점` : ''}`, false); if (D.i >= D.to) { D.wait = 12; D.fast = 1; } /* 종착역: 모두 내릴 시간을 준다 */ if (D.occ) { D.ld = loadNow(); planEvent(); planStop(); planRunners(); eventArrive(); }
 }
 const loadNow = () => Math.min(1, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(D.T.stn[Math.min(D.i, D.T.stn.length - 1)].n)));
 const saveDrive = () => D && { r: D.r.id, dir: D.dir, from: D.i, to: D.to, clock: D.t, idx: D.T.trip.idx, wx: D.wx };
-function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }; endDrive(); showResult(r, dir, L, o); }
+function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }, mi = D.mi; endDrive(); mi ? misResult(r, L, mi) : showResult(r, dir, L, o); }
 function step(dt) {
-  const { sp, T } = D; D.t += dt; D.mt += dt;
+  const { sp, T } = D; D.t += dt; D.mt += dt; if (D.mi) misStep(dt);
   if (D.st === 'dwell') { D.wait -= dt; D.v = 0; if (D.auto && D.wait <= 0) { if (D.i >= D.to) return finishDrive(); if (D.t >= D.dep - 3) doorAction(); } return; }
   const S = target(), rem = S - D.d;
   if (D.st === 'back') { D.d -= Math.min(1.4, Math.max(.15, -rem)) * dt; if (D.d <= S + .2) { D.st = 'run'; arrive(D.d - S); } return; }
@@ -185,7 +185,7 @@ function step(dt) {
     want = clamp((vt - D.v) * 1.1 - (vt < D.prof[i] - .01 || rem < 60 || next < D.prof[i] - .01 ? bb : 0), -sp.b, accel(D.v, 5)); if (rem < .6 && D.v < .8) want = -D.v * 1.5;
     D.n = want > .03 ? clamp(Math.ceil(want / Math.max(.02, accel(D.v, 5)) * 5), 1, 5) : want < -.03 ? -clamp(Math.ceil(-want / sp.b * 7), 1, 7) : 0;
     if (D.v < .12 && rem < 1) { D.v = 0; return doorAction(); }
-  } else { const n = D.eb1 ? -8 : D.n; want = n > 0 ? accel(D.v, n) : n === 0 ? 0 : (n === -8 ? -sp.b * 1.35 : sp.b * n / 7) * (WX[D.wx].brake || 1); want -= .004 + D.v * D.v * 6e-6; }
+  } else { const n = D.eb1 ? -8 : D.n; want = n > 0 ? accel(D.v, n) : n === 0 ? 0 : (n === -8 ? -sp.b * 1.35 : sp.b * n / 7) * (WX[D.wx].brake || 1) * (D.mi && D.mi.m.brk || 1); want -= .004 + D.v * D.v * 6e-6; }
   const pa = D.acc, lag = D.auto && !D.eb1 ? .25 : .55; D.acc += (want - D.acc) * Math.min(1, dt / lag);
   const nv = D.v + D.acc * dt; if (nv <= 0) { if (D.v > .15 || D.v > 0 && Math.abs(D.acc) > .55) D.jerk += Math.abs(D.acc) > .6 ? .8 : 0; D.v = 0; D.acc = 0; if (D.eb1) { D.eb1 = false; D.n = -7; } } else D.v = nv; D.d += D.v * dt;
   if (Math.abs(D.acc - pa) / dt > 1.1 && !D.auto) D.jerk += dt * 1.2;
@@ -199,7 +199,7 @@ function frame(now) {
   if (D.fast > 1 && !D.auto && D.i < D.to && (D.st !== 'run' || target() - D.d < (D.r.main ? 5000 : 500))) D.fast = 1;
   let q = D.hold ? 0 : el * (D.auto || D.st === 'run' ? D.fast : 1); while (q > 0 && D) { const h = Math.min(.05, q); step(h); q -= h; } if (!D) return;
   D.msgT -= el; if (D.msgT < 0) D.msg = '';
-  pipTick(el); render(el); if ((D.hc = (D.hc || 0) + 1) % 4 === 0) hud(); Snd.run(D.v, D.n > 0 || D.n < 0 && D.v > 3, D.r.main, Fat(D.T, D.d) === 1, D.acc, D.d);
+  pipTick(el); render(el); if (D.dq) paintDash(el); if ((D.hc = (D.hc || 0) + 1) % 4 === 0) hud(); Snd.run(D.v, D.n > 0 || D.n < 0 && D.v > 3, D.r.main, Fat(D.T, D.d) === 1, D.acc, D.d);
 }
 function render(el) {
   const { T } = D, X = GLX, W = WX[D.wx], camD = D.cam === 0 ? D.d : D.cam === 1 ? D.d - 8 : D.cam === 2 ? Math.floor(D.d / 260) * 260 + 190 : D.cam >= 4 ? D.d - (D.car + .5) * X_cl() : platPos(), tun = Fat(T, D.d) === 1, camTun = Fat(T, camD) === 1, og = P(T, D.cam === 3 ? camD : D.d); D.vd = camD; D.tunC = camTun; UN.uT.value = (UN.uT.value + el) % 7200;

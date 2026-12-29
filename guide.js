@@ -2,7 +2,7 @@
 // ---------- 초보 안내 ----------
 // coach()는 남은 거리와 제한 속도로 지금 알맞은 속도와 레버 위치를 정한다. 글과 표시는 drawGuide()가 맡는다.
 const GKEY = 'krs-guide', gset = (() => { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch { return {}; } })(), gsave = () => { try { localStorage.setItem(GKEY, JSON.stringify(gset)); } catch {} };
-const brakeUnit = () => D.sp.b * (WX[D.wx].brake || 1) / 7; // B 한 단의 감속도
+const brakeUnit = () => D.sp.b * (WX[D.wx].brake || 1) * (D.mi && D.mi.m.brk || 1) / 7; // B 한 단의 감속도
 const speedFor = rem => Math.sqrt(2 * brakeUnit() * 3.5 * Math.max(0, rem)); // 역까지 rem 미터 남았을 때 알맞은 속도(m/s)
 function coach() {
   const { T, sp } = D, g = D.cg || (D.cg = { n: 0, ph: 'go' }), u = brakeUnit(), v = D.v, k = v * 3.6;
@@ -27,7 +27,7 @@ function coach() {
   else { n = 0; g.ph = 'coast'; if (k < lim - pad - 9 && slack > v * 14 + 60) { g.ph = 'go'; n = 5; } }
   g.n = n; g.free = Math.max(0, rem - v * v / (2 * 3.1 * u) - v * 1.1); return g;
 }
-const guideOn = () => D && !D.auto && gset.on !== 0;
+const guideOn = () => D && !D.auto && !(D.mi && D.mi.m.noguide) && gset.on !== 0;
 const mt = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d >= 100 ? Math.round(d / 10) * 10 + 'm' : Math.max(0, Math.round(d)) + 'm';
 const phs = matchMedia('(pointer:coarse)').matches; // 터치 화면이면 단축키 대신 버튼 이름만
 function guideText(g) { // [할 일, 이유]
