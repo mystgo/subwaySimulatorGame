@@ -16,6 +16,12 @@ const SPEC = {
 };
 for (const k of ['I2', 'W', 'Silim', '김포 골드라인', 'U', '용인']) SPEC[k] = { ...metroSpec, L: 40, cars: 2, vmax: 70 };
 const spec = k => SPEC[k] || metroSpec;
+// 편성: 이름, 길이(m), 량수. unit이 있으면 그 량수짜리 둘 이상을 이어 붙인 연결 운행(중련)이고 key는 차량 모형
+const FORMS = {
+  KTX1: { n: 'KTX 20량 (객차 18량)', L: 388, cars: 20, key: 'KTX1' }, S1: { n: 'KTX-산천 10량 (객차 8량)', L: 201, cars: 10, key: 'KTX' }, S2: { n: 'KTX-산천 연결 20량 (객차 16량)', L: 402, cars: 20, unit: 10, key: 'KTX' },
+  R1: { n: 'SRT 10량 (객차 8량)', L: 201, cars: 10 }, R2: { n: 'SRT 연결 20량 (객차 16량)', L: 402, cars: 20, unit: 10 }, E1: { n: 'KTX-이음 6량', L: 150, cars: 6 }, E2: { n: 'KTX-이음 연결 12량', L: 300, cars: 12, unit: 6 }, C1: { n: 'ITX-청춘 8량', L: 180, cars: 8 } };
+const formsOf = r => (r.k === 'SRT' ? ['R1', 'R2'] : r.k === 'KTX' ? r.n.includes('이음') ? ['E1', 'E2'] : /^(경부|호남)선/.test(r.n) ? ['KTX1', 'S1', 'S2'] : ['S1', 'S2', 'KTX1'] : r.n.includes('청춘') ? ['C1'] : []).map(k => ({ id: k, ...FORMS[k] }));
+function setForm(r, id) { const L = formsOf(r), f = L.find(x => x.id === id) || L[0]; r.form = f || null; r.sp = f ? { ...spec(r.k), L: f.L, cars: f.cars, unit: f.unit } : spec(r.k); }
 const isMain = k => MAIN.includes(k);
 
 let ROUTES = [], STN = [], MAP = null;
@@ -26,7 +32,7 @@ function undelta(g, m = 1) {
   return o;
 }
 function prepRoute(r, id) {
-  r.id = id;  r.sp = spec(r.k); r.main = isMain(r.k);
+  r.id = id;  setForm(r); r.main = isMain(r.k);
   const p = r.xy = undelta(r.g), n = p.length / 2, D = r.cum = new Float64Array(n);
   for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]);
   r.len = D[n - 1]; r.s[r.s.length - 1][1] = r.len;

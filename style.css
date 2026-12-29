@@ -209,3 +209,15 @@ html,body{overscroll-behavior:none}
 .st{margin-right:6px}.mrow .dim{display:block}
 .mcard [data-cont]{display:block;width:100%;margin-bottom:8px}
 #sign small.pas{color:#ffd23f;font-weight:700}
+
+/* 휴대폰 세로: 작은 계기와 표시등이 들어갈 만큼 운전대를 높인다(--dh) */
+@media(max-width:820px) and (min-height:690px){#drive{--dh:74px}#desk{height:calc(262px + var(--dh))}#gauge{height:calc(150px + var(--dh))}#guide{bottom:calc(270px + var(--dh))}#caption{bottom:calc(276px + var(--gh,0px) + var(--dh))}#evb{bottom:calc(272px + var(--gh,0px) + var(--dh))}#cctv{bottom:calc(258px + var(--dh))}}
+#tools.tight:not(.open) button:not([data-a=menu]){display:none!important}#pip{box-sizing:border-box}#evb,#caption,#warn{box-sizing:border-box}@media(max-height:560px){#mis button{min-height:40px}#evb{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}#evdo{display:contents}#evb button{white-space:nowrap}}
+#evb.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#evb.row #evdo{display:contents}
+/* 무전기 */
+#radio{position:absolute;z-index:3;box-sizing:border-box;background:#111716f2;color:#eef2f0;border-radius:10px;border-top:4px solid #18a9bd;padding:10px 12px 12px;overflow:auto;box-shadow:0 8px 28px #000a}#radio[hidden]{display:none}
+#radio .h{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px}#radio .h b{flex:1}#radio .h button{background:#3b4a55;color:#fff;min-height:40px;padding:0 14px}
+#radio p{margin:8px 0 0;font-size:15px;line-height:1.45}#radio p b{color:#63d3e2;margin-right:8px}#radio p.me b{color:#ffc93c}#radio p.w{color:#aebbb6}
+#radio .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:10px}#radio .g button{background:#0f7382;color:#fff;font-weight:700;font-size:14px;min-height:44px;padding:4px 10px;line-height:1.25}#radio .g button.b{background:#3b4a55}#radio small{display:block;font-weight:500;font-size:12px;color:#d5f1f5}
+@media(max-height:560px){#radio{padding:6px 10px 8px}#radio .h button{min-height:34px}#radio .g{margin-top:6px}#radio p{margin-top:4px;font-size:14px;line-height:1.35}#radio .g{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}#radio .g:has([data-w]){grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#radio .g button{min-height:40px;font-size:13px;padding:4px 5px}}
+@media(max-height:560px) and (min-width:700px){#gauge{width:calc(100% - 216px)}}

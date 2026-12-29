@@ -22,6 +22,9 @@
 - `voice/` 안내 방송 녹음(노선별 묶음). 역이나 문구를 바꾸면 `tools/voice_qwen.py`(녹음)와 `tools/voice.py pack`(묶기)으로 다시 만든다. 영어 역 이름은 `tools/roman.py`가 만든다. 녹음이 없는 문장은 기기의 음성 읽기로 대신한다
 - `routes.json` 59개 운행 계통(EPSG:5179 기준 이동 좌표, 미터), `map.json` 행정구역과 물길
 - `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` 앱 설치와 오프라인 실행
+- `radio.js` 무전(관제, 앞·뒤·맞은편 열차, 다른 노선). 상대의 실제 위치와 속도로 답한다. 편성(KTX 20량, 산천 10량과 10+10량 연결 등)은 `sim.js`의 `FORMS`
+- `routes.json`의 `w`는 옆 선로까지의 실제 간격이다. 한강철교의 A·B(단선)·C·D(복선) 다리도 이 값으로 떨어져 선다. `tools/yards`에서 unfold, tunnels, tracks_scan, tracks 순으로 돌린 뒤 `tools/pack.py`를 실행한다
+- 승강장 높이는 서는 열차 종류로 정한다(전동차·ITX-청춘 1.1m, 일반 열차와 KTX 0.5m)
 - `tools/` 데이터 가공 스크립트
 - `data.js`, `assets/pack*.js`, `assets/crowd.js`는 `python3 tools/pack.py`가 json과 webp로 만든 묶음입니다. 자료를 바꾸면 다시 실행하고 `sw.js`의 `BIG` 번호를 올리세요. fetch가 막힌 뷰어에서도 열리게 하려고 `<script>`로 읽습니다.
 

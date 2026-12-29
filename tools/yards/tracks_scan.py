@@ -7,7 +7,7 @@ def one(k):
   r=R[k];q=np.array(r['g']).reshape(-1,2).cumsum(0).astype(float);L=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];sc=r['len']/L[-1]
   at=lambda d:np.array([np.interp(d/sc,L,q[:,0]),np.interp(d/sc,L,q[:,1])]);o=[]
   for d in np.arange(50,r['len'],100):
-    a,b=at(max(0,d-25)),at(min(r['len'],d+25));u=(b-a)/(np.hypot(*(b-a))+1e-9);rs,ps=cross(at(d),u,.001,40)[0]
+    a,b=at(max(0,d-25)),at(min(r['len'],d+25));u=(b-a)/(np.hypot(*(b-a))+1e-9);rs,ps=cross(at(d),u,.001,108)[0]
     f=0
     for z,c in zip(r['f'][::2],r['f'][1::2]):
       if z<=d:f=c
