@@ -152,7 +152,7 @@ function planLeg() { // 이 구간의 목표 속도 곡선과 계획 시간
   D.prof = V; D.plan = t * 1.05 + 6;
 }
 const accel = (v, n) => { const { a, vmax } = D.sp, vb = vmax / 3.6 * .42; return a * n / 5 * (v < vb ? 1 : vb / v * (v > vmax / 3.6 * 1.03 ? 0 : 1)); };
-function say(t, voice = true, pre) { const q = [].concat(t); t = q.filter(s => !/^E[NM]:/.test(s)).join(' '); D.msg = t; D.msgT = Math.max(5, t.length * .11); if (voice) Snd.say(q, D.r.k, pre); }
+function say(t, voice = true, pre) { /* 자막. 역 안내방송은 소리로만 내보낸다 */ const q = [].concat(t); t = q.filter(s => !/^E[NM]:/.test(s)).join(' '); D.msg = t; D.msgT = Math.max(5, t.length * .11); if (voice) Snd.say(q, D.r.k, pre); }
 function announce() { // 이번 역, 내리실 문, 갈아타는 곳. 문장마다 녹음 파일(voice/)이 따로 있어 배열로 돌려준다
   const s = D.T.stn[D.i + 1], p = P(D.T, s.d), ds = sideAt(D.T, s), side = ds < 0 ? '왼쪽' : '오른쪽', tr = new Set(); for (const q of STN) if (Math.hypot(q.x - p.x, q.y - p.y) < 420) for (const k of q.lines) if (k !== D.r.k && !isMain(k)) tr.add(lineName(k));
   const last = D.i + 1 >= D.T.stn.length - 1, w = [...tr].slice(0, 4); return [D.r.main ? `우리 열차는 잠시 후 ${s.n}역에 도착하겠습니다.` : `이번 역은 ${s.n}, ${s.n}역입니다.`, ...(last ? ['이 역은 우리 열차의 종착역입니다.'] : []), `내리실 문은 ${side}입니다.`, ...(!D.r.main && w.length ? [`${w.join(', ')}${/선$/.test(w[w.length - 1]) ? '으로' : ' 노선으로'} 갈아타실 분은 이번 역에서 내리시기 바랍니다.`] : []), `${D.r.main ? 'EM' : 'EN'}:${s.n}`, ...(last ? ['EN:last'] : []), `EN:${ds < 0 ? 'left' : 'right'}`];
@@ -191,7 +191,7 @@ function step(dt) {
   if (Math.abs(D.acc - pa) / dt > 1.1 && !D.auto) D.jerk += dt * 1.2;
   // 과속 감시
   const lim = limAt(T, D.d), k = D.v * 3.6; D.lim = lim; if (!D.auto && k > lim + 2) { D.over += dt; if ((D.warnT -= dt) < 0) { Snd.warn(); D.warnT = .5; } if (k > lim + 12 && !D.eb1) { D.eb1 = true; D.eb++; say('과속으로 비상 제동이 걸렸습니다.', false); } }
-  const dist = r => r < (D.r.main ? 2500 : 350); if (D.shown !== D.i && dist(rem)) { D.shown = D.i; const t = announce(), hub = !D.r.main && t.some(s => /갈아타실/.test(s)); const pl = '지금 열차가 들어오고 있습니다. 한 걸음 물러서 주시기 바랍니다.'; if (D.cam === 3 && window.VOX && VOX[pl]) { say(t, false); Snd.say([pl], D.r.k, 'coming'); } else say(t, true, hub ? 'transfer' : 'chime'); }
+  const dist = r => r < (D.r.main ? 2500 : 350); if (D.shown !== D.i && dist(rem)) { D.shown = D.i; const t = announce(), hub = !D.r.main && t.some(s => /갈아타실/.test(s)); const pl = '지금 열차가 들어오고 있습니다. 한 걸음 물러서 주시기 바랍니다.'; if (D.cam === 3 && window.VOX && VOX[pl]) Snd.say([pl], D.r.k, 'coming'); else Snd.say(t, D.r.k, hub ? 'transfer' : 'chime'); }
   if (rem < -sp.L) { D.log.push({ n: T.stn[D.i + 1].n, e: null, late: 0, sc: 0 }); D.i++; if (D.i >= D.to) return finishDrive(); say(`${T.stn[D.i].n}을 통과해 버렸습니다. 0점`, false); D.due = D.t + 60; planLeg(); D.due = D.t + D.plan; }
 }
 function frame(now) {
