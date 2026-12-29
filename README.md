@@ -22,7 +22,7 @@
 - `voice/` 안내 방송 녹음(노선별 묶음). 역이나 문구를 바꾸면 `tools/voice_qwen.py`(녹음)와 `tools/voice.py pack`(묶기)으로 다시 만든다. 영어 역 이름은 `tools/roman.py`가 만든다. 녹음이 없는 문장은 기기의 음성 읽기로 대신한다
 - `routes.json` 59개 운행 계통(EPSG:5179 기준 이동 좌표, 미터), `map.json` 행정구역과 물길
 - `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` 앱 설치와 오프라인 실행
-- `desk.js` 3D 운전대: 바늘 계기 또는 운전 화면, 표시등, 끌어서 움직이는 제어기와 누르는 단추. 메뉴의 "실감 운전대"를 끄면 `dash.js`의 큰 계기판으로 바뀐다
+- `desk.js` 3D 운전대: 바늘 계기 또는 운전 화면, 표시등, 끌어서 움직이는 제어기와 누르는 단추. 기본은 `dash.js`의 큰 계기판이고, 메뉴의 "실감 운전대"를 켜면 이 화면이 된다. 문 상태와 승객 수는 어느 쪽에서나 역 이름 아래에 보인다
 - 무전 목소리는 `tools/voice_radio.py`(관제, 나)와 `tools/voice_driver.py`(기관사)로 만들어 `voice/radio-*.js`로 묶는다. 문장은 `radio.js`와 글자까지 같아야 한다
 - `radio.js` 무전(관제, 앞·뒤·맞은편 열차, 다른 노선). 상대의 실제 위치와 속도로 답한다. 편성(KTX 20량, 산천 10량과 10+10량 연결 등)은 `sim.js`의 `FORMS`
 - `routes.json`의 `w`는 옆 선로까지의 실제 간격이다. 한강철교의 A·B(단선)·C·D(복선) 다리도 이 값으로 떨어져 선다. `tools/yards`에서 unfold, tunnels, tracks_scan, tracks 순으로 돌린 뒤 `tools/pack.py`를 실행한다
