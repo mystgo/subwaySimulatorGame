@@ -188,6 +188,7 @@ function station(T, bag, loc0, strip, ci, d0, grp, face, line, idx, N, bags) {
     const bx = (B, x, d, y1, y2, w, l, c) => box(bag(B), loc, x, d, y1, y2, w, l, c), rod = (x, d, y1, y2, r, c) => bx(SS, x, d, y1, y2, r, r, c || W1), num = i => { const q = clamp(i, 0, 63); return [q % 8 / 8, 1 - ((q >> 3) + 1) / 8, (q % 8 + 1) / 8, 1 - (q >> 3) / 8]; }, dk = c => C(rgb(c));
     const dec = (x, e, d, y, w, h, i, dim = .85) => { const u = num(i), z = e < 0 ? [u[2], u[1], u[0], u[3]] : u; pane('dec', d - w / 2, d + w / 2, x, y - h / 2, y + h / 2, [dim, dim, dim], z); }; const pp = s.pass && !metro ? 3 : 1, nb = T.all.filter(q => !q.pass || s.pass), ii = nb.indexOf(s);
     for (const e of [-1, 1]) {
+      if (s.x[(e + 1) / 2].bare) continue; // 전철 승강장만 있는 역: 우리 선로 옆은 비어 있고 승강장은 yard()가 그린다
       if (s.one && e !== s.one) { const w = e * (e0 + 1.1); if (tun) { row('raw', [[w, -.75, C(sh(K.conc, .5))], [w, CEIL + 1.2, C(sh(K.conc, .7))]]); row('rlit', [[w, CEIL, C([.4, .4, .4])], [e * (e0 - .35), CEIL, C([.5, .5, .5])]]); } continue; }
       const O = e * e0, far = tun ? W : e0 + 4.2, F = e * far, sh2 = s.isl || !!(s.x[(e + 1) / 2].R[0] || {}).h; // 바닥. sh2: 승강장 너머에도 선로가 있다
       row(tun ? 'raw' : 'con', [[O, -.75, C(sh(K.conc, .55))], [O, .6, C(sh(K.conc, .8))], [O, 1.0, C(K.conc)]]); row(tun ? 'rflo' : 'flo', [[O, 1.0, C([.55, .55, .55])], [O - e * .04, 1.02, C([.75, .75, .75])], [O - e * .04, Y0, C([.95, .95, .93])], [O + e * .72, Y0, C([1, .99, .97])]]);

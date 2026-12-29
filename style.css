@@ -208,3 +208,4 @@ html,body{overscroll-behavior:none}
 @media(max-height:560px){#mis{left:8px;top:58px;width:min(300px,calc(100% - 330px))}#pip,#cars{top:58px}#caption{top:calc(62px + var(--mh,0px))}#mis button{min-height:40px}}
 .st{margin-right:6px}.mrow .dim{display:block}
 .mcard [data-cont]{display:block;width:100%;margin-bottom:8px}
+#sign small.pas{color:#ffd23f;font-weight:700}
