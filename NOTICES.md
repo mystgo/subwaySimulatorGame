@@ -27,3 +27,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 - ambientCG 재질, Poly Haven `kloppenheim_06`
 - 비발디 Op.3 No.6 악보: Mutopia Project (Felix Janda)
+
+## 실제 열차 녹음 (`run/`)
+
+[Freesound](https://freesound.org)의 녹음에서 말소리와 안내 방송이 없는 구간만 잘라 낮은 소리를 줄이고 크기를 맞춘 것입니다(`tools/rail_rec.py`).
+
+- CC BY 4.0, kasparbossers: [1호선 855257](https://freesound.org/people/kasparbossers/sounds/855257/), [2호선 885706](https://freesound.org/people/kasparbossers/sounds/885706/), [3호선 855267](https://freesound.org/people/kasparbossers/sounds/855267/), [5호선 855258](https://freesound.org/people/kasparbossers/sounds/855258/)
+- CC BY 4.0, ultradust: [4호선 167737](https://freesound.org/people/ultradust/sounds/167737/)
+- CC BY 3.0, tweeterdj: [광주 지하철 29650](https://freesound.org/people/tweeterdj/sounds/29650/)
+- CC Sampling Plus 1.0, dorimcheon: [7호선 32872](https://freesound.org/people/dorimcheon/sounds/32872/)
+- CC0: MPooman [KTX 652702](https://freesound.org/people/MPooman/sounds/652702/), [8호선 663788](https://freesound.org/people/MPooman/sounds/663788/), dmsb11 [공항철도 727111](https://freesound.org/people/dmsb11/sounds/727111/), dikolson [서울 419485](https://freesound.org/people/dikolson/sounds/419485/), [419486](https://freesound.org/people/dikolson/sounds/419486/)

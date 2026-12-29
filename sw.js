@@ -2,7 +2,7 @@
 // assets/ 안의 파일을 바꾸면 BIG의 번호를 올린다.
 const APP = 'krs-app', BIG = 'krs-big-4';
 const SHELL = ['./', 'style.css', 'sim.js', 'gfx.js', 'world.js', 'noses.js', 'way.js', 'life.js', 'event.js', 'sound.js', 'trains.js', 'drive.js', 'dash.js', 'guide.js', 'ui.js', 'pwa.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png'];
-const isBig = u => /\/(assets|voice)\/|three\.min\.js$/.test(u.pathname) || u.hostname === 'fonts.gstatic.com';
+const isBig = u => /\/(assets|voice|run)\/|three\.min\.js$/.test(u.pathname) || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('krs-') && k !== APP && k !== BIG).map(k => caches.delete(k)))).then(() => self.clients.claim())));

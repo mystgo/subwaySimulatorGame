@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""실제 열차 녹음에서 출발(acc), 달리는 중(cru), 정차(brk) 구간을 잘라 run/*.js로 묶는다.  rail_rec.py <mp3 폴더> <run 폴더>
+말소리와 안내 방송이 들린 구간은 받아쓰기로 확인해 뺐다. 원본: Freesound (번호는 소리 번호, 이용 조건은 NOTICES.md)
+표: 묶음 = (소리 번호, {구간: (시작 초, 끝 초, [[초, km/h]...] 또는 달리는 속도)}). 속도는 녹음 속 기어 소리의 높이 변화로 어림했다."""
+import sys, subprocess, base64, json, os, numpy as np
+SR = 24000
+REC = {
+    'l1': (855257, {'cru': (76, 117, 65)}),
+    'l2': (885706, {'acc': (27.5, 60, [[27.8, 0], [46, 60], [60, 68]]), 'cru': (50, 74, 66), 'brk': (282, 299.5, [[282, 62], [298.5, 0]])}),
+    'l3': (855267, {'cru': (75, 100, 60), 'brk': (107, 131, [[107, 46], [130.5, 0]])}),
+    'l4': (167737, {'acc': (68.8, 84.5, [[69.8, 0], [84.5, 48]]), 'cru': (0.3, 11.5, 50), 'brk': (12, 28.3, [[12, 50], [28, 0]])}),
+    'l5': (855258, {'acc': (126, 160, [[127, 0], [157, 65]]), 'cru': (156, 176, 66)}),
+    'l7': (32872, {'acc': (3.8, 20, [[4.6, 0], [16.5, 36], [20, 45]]), 'cru': (22, 58, 60), 'brk': (69, 90.5, [[69, 48], [84, 10], [90, 0]])}),
+    'l8': (663788, {'acc': (68.2, 82, [[69.2, 0], [81, 40]]), 'brk': (29.5, 39.2, [[29.5, 22], [38.7, 0]])}),
+    'air': (727111, {'cru': (100, 109.4, 90)}),
+    'gj': (29650, {'acc': (68, 82.5, [[69.5, 0], [81, 45]]), 'cru': (98.8, 109.5, 60)}),
+    'x1': (419485, {'cru': (0.2, 12, 70)}), 'x2': (419486, {'cru': (0.2, 21, 70)}),
+    'ktx': (652702, {'cru': (84, 112, 200)}),
+}
+def main(src, out):
+    os.makedirs(out, exist_ok=True)
+    for k, (i, P) in REC.items():
+        if not P: continue
+        # 마이크를 스치는 소리와 휴대폰이 못 내는 낮은 울림을 줄여 전동기와 레일 소리가 들리게 한다
+        x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{src}/{i}.mp3', '-af', 'highpass=f=70,bass=g=-9:f=260', '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, '<f4')
+        cut = {n: x[int(a * SR):int(b * SR)].copy() for n, (a, b, _) in P.items()}; rms = lambda y: float(np.sqrt((y ** 2).mean())); ref = rms(cut['cru']) if 'cru' in cut else rms(cut['acc'][-4 * SR:]); o = {}
+        for n, y in cut.items():
+            if n != 'cru': c = np.cumsum(np.pad(y ** 2, SR, 'edge'), dtype=float); e = np.sqrt(np.maximum(0, c[2 * SR:] - c[:-2 * SR]) / (2 * SR))[:len(y)] / ref; y = y * np.clip(.42 / np.maximum(e, 1e-4), 1, 5)  # 너무 작게 녹음된 곳만 키운다
+            g = .1 / ref; f = SR // 100; y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f); y = np.tanh(y * g / .85) * .85
+            b = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3', '-'], input=y.astype('<f4').tobytes(), capture_output=True, check=True).stdout
+            m = P[n][2]; o[n] = [base64.b64encode(b).decode(), [[round(t - P[n][0], 2), v] for t, v in m] if isinstance(m, list) else m]; print(k, n, f'{len(y) / SR:.1f}s {len(b) // 1024}KB rms {rms(y):.3f} max {abs(y).max():.2f}')
+        open(f'{out}/{k}.js', 'w').write('window.REC=Object.assign(window.REC||{},' + json.dumps({k: o}, separators=(',', ':')) + ');\n')
+if __name__ == '__main__': main(*sys.argv[1:])
