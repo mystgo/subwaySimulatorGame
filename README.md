@@ -17,7 +17,7 @@
 
 ## 구성
 
-- `sim.js` 노선·운행 계산과 지도, `drive.js` 3D 운전, `gfx.js` 재질·후처리·군중, `world.js` 풍경·승강장·날씨, `trains.js` 차량, `noses.js` KTX·ITX 등 간선 열차의 앞머리, `way.js` 승강장의 장애물과 돌아가는 길, `life.js` 승객·승무원의 행동, `event.js` 돌발 상황(소매치기, 취객, 말다툼, 쓰러진 승객, 문에 낀 가방), `sound.js` 노선별 주행 소리(표 `RAIL`)와 알림음, `dash.js` 노선별 계기판(실제 운전대의 복제가 아니라 분위기를 참고한 디자인), `guide.js` 초보 안내와 연습 운전, `ui.js` 화면과 입력
+- `sim.js` 노선·운행 계산과 지도, `drive.js` 3D 운전, `gfx.js` 재질·후처리·군중, `world.js` 풍경·승강장·날씨, `trains.js` 차량, `noses.js` KTX·ITX 등 간선 열차의 앞머리, `way.js` 승강장의 장애물과 돌아가는 길, `life.js` 승객·승무원의 행동, `event.js` 돌발 상황(소매치기, 취객, 말다툼, 쓰러진 승객, 문에 낀 가방), `sound.js` 노선별 주행 소리(표 `RAIL`, `TONE`)와 안내방송 알림음, `dash.js` 노선별 계기판(실제 운전대의 복제가 아니라 분위기를 참고한 디자인), `guide.js` 초보 안내와 연습 운전, `ui.js` 화면과 입력
 - `voice/` 안내 방송 녹음(노선별 묶음). 역이나 문구를 바꾸면 `tools/voice_qwen.py`(녹음)와 `tools/voice.py pack`(묶기)으로 다시 만든다. 영어 역 이름은 `tools/roman.py`가 만든다. 녹음이 없는 문장은 기기의 음성 읽기로 대신한다
 - `routes.json` 59개 운행 계통(EPSG:5179 기준 이동 좌표, 미터), `map.json` 행정구역과 물길
 - `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/` 앱 설치와 오프라인 실행
@@ -30,6 +30,7 @@
 - 1~9호선 시간표: 서울 열린데이터광장, wantaekchoi/seoul-subway 가공본 (`timetable.json`, `tools/build_timetable.py`)
 - 행정구역: 통계청 SGIS(공공누리 제1유형), southkorea/southkorea-maps
 - three.js r128 (MIT)
+- 알림음: 새로 지은 가락. 5~8호선 환승 음악은 비발디 Op.3 No.6 (악보: Mutopia Project, Felix Janda, CC0)을 합성음으로 연주
 - 사람: Microsoft Rocketbox Avatar Library (MIT), 축소·재굽기 (`assets/p*.webp`, `people.*`)
 - 재질: ambientCG (CC0), 하늘: Poly Haven kloppenheim_06 (CC0)
 - 나무: ez-tree, Daniel Greenheck (MIT)로 만든 모형을 그림판으로 구움

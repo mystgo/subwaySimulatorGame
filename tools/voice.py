@@ -6,7 +6,7 @@ import sys, json, os, re, hashlib, subprocess, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import roman
 SID = int(os.environ.get("SID", 3))  # 목소리 번호: 0~4 여성, 5~9 남성
-COMMON = ['내리실 문은 왼쪽입니다.', '내리실 문은 오른쪽입니다.', '이 역은 우리 열차의 종착역입니다.', '출입문을 닫겠습니다.',
+COMMON = ['내리실 문은 왼쪽입니다.', '내리실 문은 오른쪽입니다.', '이 역은 우리 열차의 종착역입니다.', '출입문을 닫겠습니다.', '지금 열차가 들어오고 있습니다. 한 걸음 물러서 주시기 바랍니다.',
           '출입문에 가방이 끼어 문을 다시 열겠습니다.', '열차 안에서 소매치기 신고가 들어왔습니다. 소지품을 확인하시기 바랍니다.', '열차 안 질서 유지를 위해 잠시 정차하겠습니다.', '응급 환자가 있어 잠시 정차하겠습니다. 양해 바랍니다.',
           'EN:left', 'EN:right', 'EN:last']
 ENG = {'EN:left': 'The doors are on your left.', 'EN:right': 'The doors are on your right.', 'EN:last': 'This is the last stop. Please make sure you have all your belongings.'}
