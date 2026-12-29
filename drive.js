@@ -130,15 +130,15 @@ const Snd = {
 
 // ---------- 운행 ----------
 let threeP; const loadThree = () => threeP || (threeP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = ok; s.onerror = () => { threeP = null; no(new Error('three')); }; document.head.append(s); }));
-async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null }) {
+async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null, res = null }) {
   $('#wait').hidden = false; const pct = f => { $('#wait b').textContent = Math.round(f * 100) + '%'; }; pct(0); await Promise.all([loadThree(), loadAssets(pct)]); await new Promise(q => setTimeout(q, 30)); await (document.fonts ? document.fonts.load('700 20px "IBM Plex Sans KR"', '역') : 0);
   $('#drive').hidden = false; $('#modal').hidden = true;
   if (!GLX) initGL(); $('#wait').hidden = true;
-  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); if (mi) misSlow(T, mi, from);
-  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, bank: 0, pitch: 0, mi: mi && { m: mi }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
+  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } clearWorld(); const T = makeTrack(r, dir, trip); if (mi) misSlow(T, mi, res ? res.from : from);
+  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, bank: 0, pitch: 0, mi: mi && { m: mi, res }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
   planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.${gset.look ? '' : ' 화면을 옆으로 밀면 운전실을 둘러볼 수 있습니다.'}`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
-  $('#lesson').hidden = true; if (!auto && !mi && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = mi ? false : gset.pip ?? !D.lesson; if (mi) misInit(mi); hud();
+  $('#lesson').hidden = true; if (!auto && !mi && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = mi ? false : gset.pip ?? !D.lesson; if (mi) { if (res) { D.from = res.from; D.log = res.log; } misInit(mi); } hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
 }
 function clearWorld() { if (!GLX) return; dropYard(); for (const g of GLX.chunks.values()) dropChunk(g); GLX.chunks.clear(); for (const k in GLX.trains) for (const s of [GLX.trains[k].own, ...GLX.trains[k].other]) s.forEach(o => o.visible = false); }
