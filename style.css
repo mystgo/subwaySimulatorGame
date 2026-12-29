@@ -221,3 +221,12 @@ html,body{overscroll-behavior:none}
 #radio .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:10px}#radio .g button{background:#0f7382;color:#fff;font-weight:700;font-size:14px;min-height:44px;padding:4px 10px;line-height:1.25}#radio .g button.b{background:#3b4a55}#radio small{display:block;font-weight:500;font-size:12px;color:#d5f1f5}
 @media(max-height:560px){#radio{padding:6px 10px 8px}#radio .h button{min-height:34px}#radio .g{margin-top:6px}#radio p{margin-top:4px;font-size:14px;line-height:1.35}#radio .g{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}#radio .g:has([data-w]){grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#radio .g button{min-height:40px;font-size:13px;padding:4px 5px}}
 @media(max-height:560px) and (min-width:700px){#gauge{width:calc(100% - 216px)}}
+/* 실감 운전대: 3D 운전대를 바로 다룬다 */
+#drive.real #desk{visibility:hidden;pointer-events:none}#drive.real #desk *{pointer-events:none}
+#rinfo[hidden],#nt[hidden]{display:none}
+#rinfo{position:absolute;z-index:3;left:8px;top:62px;display:flex;align-items:baseline;gap:7px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;padding:2px 11px 4px;border-radius:0 0 9px 9px;background:#10161890;text-shadow:0 1px 2px #000;pointer-events:none;font-variant-numeric:tabular-nums}
+#rinfo b{font-size:23px;min-width:1.6em;text-align:right}#rinfo b.x{color:#ff7a66}#rinfo span{opacity:.88}#rinfo em{font-style:normal;color:#ffd35a}
+#nt{position:absolute;white-space:nowrap;z-index:3;transform:translate(-50%,-100%);display:flex;gap:6px;align-items:baseline;color:#fff;background:#101618c8;border-radius:8px;padding:2px 10px 4px;font-weight:700;pointer-events:none;border:2px solid #cfd6d8}
+#nt b{font-size:21px}#nt i{font-style:normal;color:#ffd35a;font-size:16px}#nt.p{border-color:#5ab6ff}#nt.b{border-color:#ff8a5a}
+@media(min-width:821px) and (min-height:761px){#tools{gap:4px}#tools button{min-height:43px}
+#drive.real #tools{align-items:end}#drive.real #tools [data-a=menu]{display:flex}#drive.real #tools:not(.open) button:not([data-a=cam]):not([data-a=cctv]):not([data-a=menu]){display:none}#drive.real #tools.open{display:grid;grid-template-columns:1fr 1fr;background:#111716e6;padding:8px;border-radius:12px;z-index:4}}
