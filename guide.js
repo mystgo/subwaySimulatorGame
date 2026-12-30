@@ -27,7 +27,7 @@ function coach() {
   else { n = 0; g.ph = 'coast'; if (k < lim - pad - 9 && slack > v * 14 + 60) { g.ph = 'go'; n = 5; } }
   g.n = n; g.free = Math.max(0, rem - v * v / (2 * 3.1 * u) - v * 1.1); return g;
 }
-const markOn = () => D && !D.auto && !(D.mi && D.mi.m.noguide), guideOn = () => markOn() && gset.on !== 0; // 계기판의 알맞은 속도 눈금은 안내를 꺼도 남긴다
+const markOn = () => D && !D.auto, guideOn = () => markOn() && !(D.mi && D.mi.m.noguide) && gset.on !== 0; // 계기판의 알맞은 속도 눈금은 안내를 끄거나 안내 없는 미션이어도 남긴다
 const mt = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d >= 100 ? Math.round(d / 10) * 10 + 'm' : Math.max(0, Math.round(d)) + 'm';
 const phs = matchMedia('(pointer:coarse)').matches; // 터치 화면이면 단축키 대신 버튼 이름만
 function guideText(g) { // [할 일, 이유]
