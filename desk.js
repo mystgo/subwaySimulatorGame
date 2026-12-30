@@ -94,7 +94,7 @@ let dkRay = null;
 function dkPick(e) { const C = GLX.cab; if (!dkReal() || !C) return null; const b = $('#gl').getBoundingClientRect(); dkRay = dkRay || new THREE.Raycaster(); dkRay.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, GLX.cam); const h = dkRay.intersectObjects(C.dk.hit)[0]; return h ? h.object.userData.id : null; }
 function dkDown(e) { // 레버면 끌기 시작, 단추면 누르기
   const id = dkPick(e), Q = id && GLX.cab.dk; if (!id) return null; if (id === 'lever') { Q.held = 1; return { y: e.clientY, n: D.eb1 ? -8 : D.n }; }
-  Q[id].t = 1.6; if (id === 'door') doorAction(); else if (id === 'horn') Snd.horn(D.r.main); else setNotch(-8); if (navigator.vibrate) navigator.vibrate(12); hud(); return { id }; }
+  Q[id].t = 1.6; if (id === 'door') doorAction(); else if (id === 'horn') Snd.horn(D.r.main); else ebToggle(); if (navigator.vibrate) navigator.vibrate(12); hud(); return { id }; }
 function dkDrag(h, e) { if (h.id) return; const u = clamp(innerHeight * .03, 13, 26), n = clamp(Math.round(h.n + (e.clientY - h.y) / u), -8, 5); if (n !== D.n && !D.eb1) { setNotch(n); if (navigator.vibrate) navigator.vibrate(6); if (Snd.on && Snd.tick) Snd.tick(); } }
 function dkHud(k, lim, late, big) { // 레버 옆 단수, 이름판 아래 한 줄
   const on = dkReal(), dr = $('#drive'); if (dr.classList.contains('real') !== on) { dr.classList.toggle('real', on); place.k = 0; } const N = $('#nt'), I = $('#rinfo'); N.hidden = !on || !!D.hold; I.hidden = !on || !!D.hold;

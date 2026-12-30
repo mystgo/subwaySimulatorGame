@@ -32,7 +32,7 @@ const mt = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d >= 100 ? Math.round
 const phs = matchMedia('(pointer:coarse)').matches; // 터치 화면이면 단축키 대신 버튼 이름만
 function guideText(g) { // [할 일, 이유]
   const at = NAMES[(g.n ?? 0) + 8], ok = D.n === g.n, key = k => phs ? '' : ` (${k}키)`, spd = g.v == null ? 0 : Math.max(0, Math.round(g.v / 5) * 5), k = D.v * 3.6;
-  if (D.eb1) return ['비상 제동 중입니다. 멈출 때까지 기다리세요', '제한 속도를 크게 넘어 자동으로 걸렸습니다'];
+  if (D.eb1) return ['비상 제동이 걸렸습니다', '오른쪽 ‘비상 제동 풀기’를 누르면 풀립니다. 그대로 두면 멈춥니다'];
   { const f = fltGuide(); if (f) return f; }
   if (trapHeld()) return ['문에 가방이 끼었습니다', '오른쪽 아래 빨간 버튼으로 문을 다시 여세요']; if (g.ph === 'dwell' && D.trap) return ['문이 다시 열렸습니다. 잠시 기다리세요', '가방이 낀 승객이 타면 한 번 더 닫습니다']; if (g.ph === 'dwell') return D.i >= D.to && D.wait > 0 ? ['승객이 모두 내리고 있습니다', '다 내리면 운행 마치기를 누르세요'] : D.wait > 0 ? [`${Math.ceil(D.wait)}초 기다리세요`, '승객이 타고 내리는 중입니다'] : D.i >= D.to ? ['운행 마치기를 누르세요', '마지막 역에 도착했습니다'] : [`출입문 닫기를 누르세요${key('D')}`, '문이 닫혀야 출발할 수 있습니다'];
   if (g.ph === 'open') return [`출입문 열기를 누르세요${key('D')}`, `정지선에서 ${Math.abs(g.rem).toFixed(1)}m, 문을 열 수 있는 위치입니다`];
