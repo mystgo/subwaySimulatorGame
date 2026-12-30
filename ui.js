@@ -33,6 +33,7 @@ function panelStation() {
 const refresh = () => sel ? panelTrain() : selStn ? panelStation() : 0;
 
 let lastWx = 'clear';
+let evSel = '';
 function driveDialog(r, dir = 0, from = 0, clock = null, given = null) {
   const svcs = () => { const o = [['각역정차', r.tt[dir]]]; if (r.expT?.[dir]) o.push(['급행', r.expT[dir]]); if (given && given.dir === dir) o.unshift(['지도에서 고른 열차', given.T]); return o; };
   const FM = formsOf(r); let fm = FM.length ? (FM.find(f => f.id === (r.form || {}).id) || FM[0]).id : null; let T = svcs()[0][1], N = T.idx.length; from = Math.min(from, N - 2); let to = Math.min(N - 1, from + (r.main ? 2 : 4));
@@ -46,14 +47,15 @@ function driveDialog(r, dir = 0, from = 0, clock = null, given = null) {
     <div><label for="dto">도착역</label><select id="dto">${T.idx.map((_, j) => j > from ? `<option value="${j}" ${j === to ? 'selected' : ''}>${nm(j)}</option>` : '').join('')}</select></div></div>
     <div class="two"><div><label for="dwx">날씨</label><select id="dwx">${[['clear', '맑음'], ['cloudy', '흐림'], ['rain', '비 (제동 거리 늘어남)'], ['snow', '눈 (제동 거리 늘어남)']].map(([k, n]) => `<option value="${k}" ${k === lastWx ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div><label for="dtime">시간대</label><select id="dtime">${[['', '현재 시각 ' + hms(clock ?? simT).slice(0, 5)], ['6.5', '일출 06:30'], ['8', dayKind === 'h' ? '아침 08:00' : '출근 시간 08:00'], ['12', '한낮 12:00'], ['18', dayKind === 'h' ? '노을 18:00' : '퇴근 시간 18:00'], ['21', '밤 21:00'], ['23.5', '늦은 밤 23:30']].map(([k, n]) => `<option value="${k}">${n} · ${crowdName(crowdHour(k ? k * 3600 : clock ?? simT, r), r.main)}</option>`).join('')}</select></div></div>
+    <label for="devt">돌발·비상상황</label><select id="devt" style="width:100%">${[['', '가끔 일어남'], ['many', '역마다 일어남'], ['none', '일어나지 않음'], ...[...FKIND, 'sick', 'fight', 'drunk', 'thief'].filter(k => k !== 'door' || !r.main).map(k => [k, `훈련: ${EV[k].n}`])].map(([k, n]) => `<option value="${k}" ${k === evSel ? 'selected' : ''}>${n}</option>`).join('')}</select>
     ${FM.length > 1 ? `<label for="dform">편성</label><select id="dform" style="width:100%">${FM.map(f => `<option value="${f.id}" ${f.id === fm ? 'selected' : ''}>${f.n}</option>`).join('')}</select>` : ''}
     <p style="margin-top:12px"><b>${km.toFixed(1)}km</b>, 정차 ${to - from}회, 약 ${Math.max(1, Math.round((T.arr[to] - T.dep[from]) / 60))}분 · 최고 ${Math.max(...r.v)}km/h</p>
     <div class="pair"><button class="go" data-start="0">직접 운전</button><button data-start="1">구경하기</button><button data-close>닫기</button></div>
     <div class="keys"><span><kbd>↑</kbd> 가속 쪽으로</span><span><kbd>↓</kbd> 제동 쪽으로</span><span><kbd>0</kbd> 타행</span><span><kbd>Space</kbd> 비상 제동</span><span><kbd>D</kbd> 출입문</span><span><kbd>H</kbd> 기적</span><span><kbd>C</kbd> 시점</span><span><kbd>A</kbd> 자동 운전</span><span><kbd>G</kbd> 안내</span><span><kbd>R</kbd> 무전</span></div></div></div>`;
-    $('#ddir').onchange = e => { dir = +e.target.value; pick(svcs()[0][1]); draw(); }; $('#dsvc').onchange = e => { pick(svcs()[+e.target.value][1]); draw(); }; $('#dwx').onchange = e => { lastWx = e.target.value; };
+    $('#ddir').onchange = e => { dir = +e.target.value; pick(svcs()[0][1]); draw(); }; $('#dsvc').onchange = e => { pick(svcs()[+e.target.value][1]); draw(); }; $('#devt').onchange = e => { evSel = e.target.value; }; $('#dwx').onchange = e => { lastWx = e.target.value; };
     if ($('#dform')) $('#dform').onchange = e => { fm = e.target.value; };
     $('#dfrom').onchange = e => { from = +e.target.value; to = Math.min(N - 1, from + (r.main ? 2 : 4)); draw(); }; $('#dto').onchange = e => { to = +e.target.value; draw(); };
-    modal.querySelectorAll('[data-start]').forEach(b => b.onclick = async () => { Snd.start(); b.textContent = '준비 중…'; try { const h = $('#dtime').value; await startDrive({ r, dir, from, to, trip: T, form: fm, wx: lastWx, clock: h ? +h * 3600 : clock ?? simT, auto: b.dataset.start === '1' }); } catch (e) { console.error(e); endDrive(); $('#wait').hidden = true; modal.hidden = false; b.textContent = '불러오지 못했습니다. 다시 시도'; } });
+    modal.querySelectorAll('[data-start]').forEach(b => b.onclick = async () => { Snd.start(); b.textContent = '준비 중…'; try { const h = $('#dtime').value; await startDrive({ r, dir, from, to, trip: T, form: fm, evm: evSel || null, wx: lastWx, clock: h ? +h * 3600 : clock ?? simT, auto: b.dataset.start === '1' }); } catch (e) { console.error(e); endDrive(); $('#wait').hidden = true; modal.hidden = false; b.textContent = '불러오지 못했습니다. 다시 시도'; } });
   };
   modal.hidden = false; draw(); loadThree().catch(() => {}); loadAssets().catch(() => {});
 }
@@ -69,7 +71,7 @@ function showResult(r, dir, L, o = {}) {
 // ---------- 운전 화면 ----------
 const NAMES = ['비상', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', 'N', 'P1', 'P2', 'P3', 'P4', 'P5']; // -8 … 5
 function buildLever() { $('#notches').innerHTML = NAMES.map((n, i) => `<i class="${i > 8 ? 'p' : i === 0 ? 'e' : ''}">${n}</i>`).join(''); }
-function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2) D.eb++; if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
+function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2) D.eb++; if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (n > 0 && D.ev && D.ev.f && D.ev.stop === 2) { say('처리가 끝날 때까지 출발할 수 없습니다.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
 function toggleAuto() { if (D.mi) return say('미션 중에는 직접 운전해야 합니다.', false); D.auto = !D.auto; if (D.auto) { if (D.n === -8 && D.v > .05) D.eb1 = true; if (D.eb1) say('비상 제동으로 완전히 멈춘 뒤 자동운전을 시작합니다.', false); } else if (!D.eb1) D.n = D.v > .5 ? 0 : -5; hud(true); }
 // 화면 위 요소들의 자리: 보이는 것들의 크기를 재서 서로 겹치지 않게 놓는다. 자리가 모자라면 자막, CCTV 순으로 양보한다
 function place() { placeAll(); tabPlace(); }
@@ -88,7 +90,7 @@ function placeAll() {
     if (vis.radio) at('radio', cx, mt, { width: rx - cx, maxHeight: ac.top - P - mt });
     if (vis.evb) { const ew = rx - cx; at('evb', cx, 0, { maxWidth: ew, width: ew }); const h = el.evb.offsetHeight; eb = Math.min(eb, ac.top - P) - h; at('evb', cx, eb, { maxWidth: ew, width: ew }); eb -= P; }
     if (say) { at(say, x0, y, { maxWidth: lw }); if (y + el[say].offsetHeight > gt + 1) hide(say); }
-    let ry = mt; if (vis.cars) { at('cars', cx, ry, { maxWidth: rx - cx }); if (el.cars.offsetWidth > rx - cx + 1) at('cars', cx, ry, { width: rx - cx }); ry += el.cars.offsetHeight + P; } if (vis.walk) { at('walk', cx, ry, { flexDirection: 'row' }); if (vis.evb && ry + el.walk.offsetHeight > eb) hide('walk'); ry += el.walk.offsetHeight + P; }
+    let ry = mt; if (vis.cars) { at('cars', cx, ry, { maxWidth: rx - cx }); if (el.cars.offsetWidth > rx - cx + 1) at('cars', cx, ry, { width: rx - cx }); if (vis.evb && ry + el.cars.offsetHeight > eb + P) hide('cars'); else ry += el.cars.offsetHeight + P; } if (vis.walk) { at('walk', cx, ry, { flexDirection: 'row' }); if (vis.evb && ry + el.walk.offsetHeight > eb) hide('walk'); ry += el.walk.offsetHeight + P; }
     if (vis.pip) { const px = rx - 166, w = Math.min(230, px - cx, (eb - ry) * 1.5); if (w < 105) hide('pip'); else at('pip', px - w, ry, { width: w }); } // 레버 옆은 태블릿 자리
     return;
   }
@@ -113,9 +115,9 @@ function hud(all) {
   const late = D.st === 'run' ? D.due - D.t : D.dep - D.t, big = rem >= 10000 ? (rem / 1000).toFixed(1) + 'km' : rem > 60 ? Math.round(rem).toLocaleString() + 'm' : rem.toFixed(1) + 'm';
   $('#info').innerHTML = D.st === 'dwell' ? `<span class="big">${atEnd() ? (D.wait > 0 ? '하차 중' : '운행 끝') : D.wait > 0 ? '승하차 중' : '출발 준비'}</span><div><span>${atEnd() ? '남은 승객' : '출발까지'}</span>${atEnd() ? leftOn() + '명' : Math.max(0, late).toFixed(0) + '초'}</div><div><span>시각</span>${hms(D.t)}</div><div><span>운행</span>${D.i - D.from}/${D.to - D.from}역</div>`
     : `<span class="big">${D.st === 'back' ? '위치 맞추는 중' : big}</span><div><span>도착까지</span>${late >= 0 ? Math.floor(late / 60) + '분 ' + Math.floor(late % 60) + '초' : Math.round(-late) + '초 지연'}</div><div><span>제한 속도</span>${next || lim + 'km/h'}</div><div><span>${pas ? '통과' : '시각'}</span>${pas ? esc(pas.n) : hms(D.t)}</div>`;
-  const door = $('#door'), ok = D.st === 'dwell' ? D.wait <= 0 : D.v < .05 && Math.abs(rem) <= sp.tol; door.textContent = D.st === 'dwell' ? (D.i >= D.to ? '운행 마치기' : '출입문 닫기') : rem < -sp.tol && D.v < .05 ? '후진해 맞추기' : '출입문 열기'; door.classList.toggle('ready', ok || rem < -sp.tol && D.v < .05);
+  const door = $('#door'), ok = D.st === 'dwell' ? D.wait <= 0 && !doorBad() : D.v < .05 && Math.abs(rem) <= sp.tol; door.textContent = D.st === 'dwell' ? (D.i >= D.to ? '운행 마치기' : '출입문 닫기') : rem < -sp.tol && D.v < .05 ? '후진해 맞추기' : '출입문 열기'; door.classList.toggle('ready', ok || rem < -sp.tol && D.v < .05);
   const n = D.eb1 ? -8 : D.n; $('#grip').style.top = 8 + (n + 8.5) / 14 * ($('#lever').clientHeight - 16) + 'px'; $('#lever').setAttribute('aria-valuenow', n); $('#lever').setAttribute('aria-valuetext', NAMES[n + 8]); [...$('#notches').children].forEach((e, i) => e.classList.toggle('on', i === n + 8));
-  $('#warn').textContent = D.st !== 'run' ? '' : D.eb1 ? '비상 제동' : k > lim + 2 ? `과속, 제한 ${lim}km/h` : ''; $('#caption').textContent = D.msg;
+  $('#warn').textContent = D.st !== 'run' ? '' : D.eb1 ? '비상 제동' : k > lim + 2 ? `과속, 제한 ${lim}km/h` : fltWarn(); $('#caption').textContent = D.msg;
   const b = a => $(`#tools [data-a=${a}]`); const tx = (a, s) => { b(a).lastElementChild.textContent = s; }; tx('fast', D.fast + '배속'); b('auto').classList.toggle('on', D.auto); b('fast').classList.toggle('on', D.fast > 1); tx('sound', Snd.on ? '소리 끄기' : '소리 켜기'); tx('cam', ['운전실', '객실', '바깥', '선로변', '승강장'][CAMS.indexOf(D.cam)] || '시점'); b('real').classList.toggle('on', gset.real !== 0); b('cctv').classList.toggle('on', D.cam === 5 || pipOn()); evHud(); cctvHud(); $('#cars').hidden = D.cam < 4 || D.cam === 5 && !D.big && camAll() <= 4; $('#cars [data-k]').hidden = !(D.cam === 5 && D.big); $('#walk').hidden = D.cam !== 4; if (D.cam === 4) $('#cars b').textContent = `${D.car + 1}호차`; if (D.cam === 5) { const L = cctvTiles(); $('#cars b').textContent = D.big ? `${D.big.car + 1}호차 ${CAMN[D.big.end]}` : `${[...new Set(L.map(t => t.car + 1))].join('·')}호차`; }
   misHud(); drawGuide(); dkHud(k, lim, late, big); tabHud(big); place(); if (D && !dkReal()) drawDash(k, lim, guideOn() && D.cg ? D.cg.v : null, rem, late, next, pas);
 }

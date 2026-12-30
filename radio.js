@@ -12,7 +12,7 @@ const ROADSAY = { clear: '시야가 좋고 레일도 말라 있습니다', cloud
 // 할 말: [단추, 내가 하는 말, 대답(함수)]
 function radioTalk(o) {
   if (!o) { const ev = D.ev && D.ev.st === 'on' && !D.ev.rd, late = D.st === 'run' ? D.t - D.due : D.t - D.dep, L = [];
-    if (ev) L.push(['돌발상황 보고', `${D.ev.car + 1}호차입니다. ${EV[D.ev.k].n} 신고가 있습니다.`, () => { if (D.ev) { D.ev.rd = 1; D.ev.sc = (D.ev.sc || 0) + 2; } return '알겠습니다. 다음 역에 직원을 대기시키겠습니다. 안내방송을 해 주세요.'; }]);
+    if (ev && D.ev.f) L.push([`${EV[D.ev.k].n} 보고`, `${EV[D.ev.k].cab ? '' : `${D.ev.car + 1}호차입니다. `}${EV[D.ev.k].rs}`, () => { const e = D.ev; if (!e || !e.f) return '확인했습니다.'; const j = (e.T || []).findIndex((o, i) => /관제에 보고/.test(o[0]) && !e.did[i]); if (j >= 0) { evDo(j); e.rpW = 0; rvStop(); } e.rd = 1; return EV[e.k].rp; }]); else if (ev) L.push(['돌발상황 보고', `${D.ev.car + 1}호차입니다. ${EV[D.ev.k].n} 신고가 있습니다.`, () => { if (D.ev) { D.ev.rd = 1; D.ev.sc = (D.ev.sc || 0) + 2; } return '알겠습니다. 다음 역에 직원을 대기시키겠습니다. 안내방송을 해 주세요.'; }]);
     if (late > 5 && D.st === 'run') L.push(['지연 보고', late > 304 ? '예정보다 5분 넘게 늦습니다.' : `예정보다 ${[10, 20, 30, 60, 120, 180, 240].reduce((a, b) => Math.abs(b - late) < Math.abs(a - late) ? b : a)}초 늦습니다.`, () => { if (D.mi) return '확인했습니다. 무리하지 말고 제한 속도를 지키세요.'; if (D.rdl === D.i) return '이미 조정했습니다. 안전하게 오세요.'; D.rdl = D.i; D.due += 30; return '확인했습니다. 다음 역 도착 시각을 30초 늦춰 두었습니다.'; }]);
     L.push(['앞 상황 묻기', '앞 구간 상황 알려 주세요.', () => { const a = radioNear().find(x => x.k === '앞'); return `${a ? `앞에 열차가 있습니다. 거리는 약 ${kmTo(a.z)}입니다.` : '앞쪽 가까이에는 열차가 없습니다.'} ${ROADSAY[D.wx]}.`; }]);
     L.push(['이상 없음 보고', '현재 이상 없습니다.', () => '수고하십니다. 계속 안전 운행 부탁합니다.']); return L; }

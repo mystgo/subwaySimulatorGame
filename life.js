@@ -22,12 +22,12 @@ function leftBehind(p, now) {
 // ---------- 뛰어오는 승객 ----------
 function planRunners() { // 계단이나 출구에서 뛰어와 문이 닫힐 무렵 도착한다
   D.runs = []; if (atEnd()) return; const T = D.T, s = T.stn[D.i], X = exitsOf(T, s).filter(e => Math.abs(e - s.d) < T.half + 10), side = T.side, G = T.g2, M = GLX.model, busy = crowdHour(D.t, D.r) * hubOf(s.n), n = Math.round(1 + busy * 3 + Math.random() * 1.5); if (!X.length) return;
-  const doors = []; M.own.forEach((o, i) => { if (o.riders.length) for (const z of o.dz) doors.push([D.d - (i + .5) * M.cl + z, i, z]); });
+  const doors = []; M.own.forEach((o, i) => { if (o.riders.length) for (const z of dzIn(o, i)) doors.push([D.d - (i + .5) * M.cl + z, i, z]); });
   for (let j = 0; j < n; j++) { const e = X[Math.floor(Math.random() * X.length)], near = doors.filter(q => Math.abs(q[0] - e) < 24 && Math.abs(q[0] - e) > 5); if (!near.length) continue; const [d, car, z] = near[Math.floor(Math.random() * near.length)], l = lane(T, s, Math.random());
     const Q = route(T, [...stairPts(T, s, e, Math.random()).reverse(), [...clearSpot(T, d + Math.sign(e - d) * 1.5, l), 1.08], [d, G + 2.5, 1.08]]), v = 2.7 + Math.random() * .6; let len = 0; for (let i = 1; i < Q.length; i++) len += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); const at = D.wait - 4 + j * 3.2 + Math.random() * 2.5;
     D.runs.push({ c: Math.floor(Math.random() * 14), s: .96 + Math.random() * .06, q: Math.random(), Q, wv: v, t0: Math.max(.5, at - len / v), at: Math.max(.5 + len / v, at), d, car, z, side }); } }
 function runnerAt(p) { const now = D.openT + D.shutT, t = now - p.t0; if (p.gone || t < 0) return null; const Q = p.Q;
-  if (now >= p.at) { if (D.st === 'dwell' || D.openT >= p.at) { p.gone = 1; hopOn(p); return null; } const c = now - Math.max(p.at, D.openT); return { d: p.d, lat: p.side * (D.T.g2 + 2.5), y: 1.08, h: p.side * -Math.PI / 2, stand: missPose(c, p.q) }; }
+  if (now >= p.at) { if (D.st === 'dwell' && !fltShut() || D.openT >= p.at) { p.gone = 1; hopOn(p); return null; } const c = now - Math.max(p.at, D.openT); return { d: p.d, lat: p.side * (D.T.g2 + 2.5), y: 1.08, h: p.side * -Math.PI / 2, stand: missPose(c, p.q) }; }
   let u = t * p.wv; for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (u < l) { const f = u / l; return { d: a[0] + (b[0] - a[0]) * f, lat: p.side * (a[1] + (b[1] - a[1]) * f), y: a[2] + (b[2] - a[2]) * f, h: Math.atan2(p.side * (b[1] - a[1]), b[0] - a[0]), stand: 'run' }; } u -= l; } return { d: p.d, lat: p.side * (D.T.g2 + 2.5), y: 1.08, h: p.side * -Math.PI / 2, stand: 'run' }; }
 function hopOn(p) { // 간신히 탄 사람은 빈자리를 찾아간다
   const L = D.occ && D.occ[p.car], o = GLX.model.own[p.car]; if (!L) return; const used = new Set(L.filter(q => !(q.mv && q.mv.k === 'out')).map(q => q.sl)), free = o.riders.filter(q => !used.has(q)).sort((a, b) => Math.abs(a.z - p.z) - Math.abs(b.z - p.z)); const sl = free[0]; if (!sl) return;
@@ -42,7 +42,7 @@ function moveWalkers(el) { if (!D.walk) return; slideEnds(el); const cl = GLX.mo
   if (D.r.main && D.st === 'run' && D.v > 8 && (target() - D.d) / D.v > 90 && (D.tripT = (D.tripT || 0) - el) < 0) { // 기차에서는 가끔 자리에서 일어나 화장실에 다녀온다
     D.tripT = 5 + Math.random() * 6; const i = Math.random() < .5 && D.cam >= 4 ? D.car : firstCar() + Math.floor(Math.random() * (carEnd() - firstCar())), L = (D.occ[i] || []).filter(p => !p.mv && !p.gaze && !p.dr && p.hab !== 'doze'), p = L[Math.floor(Math.random() * L.length)]; if (p) { const f = frontOf(p), z = GLX.model.own[i].dz.reduce((a, b) => Math.abs(b - p.z) < Math.abs(a - p.z) ? b : a), Q = [f, [0, f[1]], [0, z]], T = pathLen(Q) / WALK; p.mv = { k: 'trip', a: spotOf(p), Q, up: .7, t0: D.mt, back: .7 + T + 14 + Math.random() * 14 }; } } }
 function tripAt(p) { const m = p.mv, t = D.mt - m.t0, T = pathLen(m.Q) / WALK; if (t < m.up + T) return null; if (t < m.back) return { hide: 1 }; const f = m.Q[0]; p.mv = { k: 'in', Q: [m.Q[2], m.Q[1], f], up: 0, t0: D.mt }; return riderAt(p); }
-function walkerAt(p) { const cl = GLX.model.cl, i = Math.floor(p.u / cl); return p.hide ? null : { i, x: p.x, z: (i + .5) * cl - p.u, y: FL, r: p.dir < 0 ? 0 : Math.PI, k: p.w > 0 ? p.look || 'look' : 'walk' }; }
+function walkerAt(p) { const cl = GLX.model.cl, i = Math.floor(p.u / cl); return p.hide || !D.r.main && !p.stop && D.ld > .55 ? null : { i, x: p.x, z: (i + .5) * cl - p.u, y: FL, r: p.dir < 0 ? 0 : Math.PI, k: p.w > 0 ? p.look || 'look' : 'walk' }; }
 
 // ---------- 객실 걷기 ----------
 function strollCabin(el) { // 객실 시점에서 바라보는 쪽으로 걷는다. 칸 끝을 지나면 옆 칸으로 넘어간다

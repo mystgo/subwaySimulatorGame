@@ -33,6 +33,7 @@ const phs = matchMedia('(pointer:coarse)').matches; // 터치 화면이면 단�
 function guideText(g) { // [할 일, 이유]
   const at = NAMES[(g.n ?? 0) + 8], ok = D.n === g.n, key = k => phs ? '' : ` (${k}키)`, spd = g.v == null ? 0 : Math.max(0, Math.round(g.v / 5) * 5), k = D.v * 3.6;
   if (D.eb1) return ['비상 제동 중입니다. 멈출 때까지 기다리세요', '제한 속도를 크게 넘어 자동으로 걸렸습니다'];
+  { const f = fltGuide(); if (f) return f; }
   if (trapHeld()) return ['문에 가방이 끼었습니다', '오른쪽 아래 빨간 버튼으로 문을 다시 여세요']; if (g.ph === 'dwell' && D.trap) return ['문이 다시 열렸습니다. 잠시 기다리세요', '가방이 낀 승객이 타면 한 번 더 닫습니다']; if (g.ph === 'dwell') return D.i >= D.to && D.wait > 0 ? ['승객이 모두 내리고 있습니다', '다 내리면 운행 마치기를 누르세요'] : D.wait > 0 ? [`${Math.ceil(D.wait)}초 기다리세요`, '승객이 타고 내리는 중입니다'] : D.i >= D.to ? ['운행 마치기를 누르세요', '마지막 역에 도착했습니다'] : [`출입문 닫기를 누르세요${key('D')}`, '문이 닫혀야 출발할 수 있습니다'];
   if (g.ph === 'open') return [`출입문 열기를 누르세요${key('D')}`, `정지선에서 ${Math.abs(g.rem).toFixed(1)}m, 문을 열 수 있는 위치입니다`];
   if (g.ph === 'over') return [`후진해 맞추기를 누르세요${key('D')}`, '정지선을 지나쳤지만 되돌아갈 수 있습니다'];
@@ -46,13 +47,13 @@ function guideText(g) { // [할 일, 이유]
 function drawGuide() {
   const el = $('#guide'), on = guideOn(); $('#tools [data-a=guide]').classList.toggle('on', gset.on !== 0); el.hidden = !on || !!D.hold && !el.classList.contains('hot'); $('#door').classList.remove('tip'); $('#want').hidden = true;
   if (!on) return void $('#drive').style.setProperty('--gh', '0px');
-  const g = coach(), [a, b] = guideText(g), ok = g.n != null && D.n === g.n;
+  const g = coach(); { const e = fltOn(); if (e && e.stop && D.st === 'run') g.n = e.stop === 1 ? -5 : null; else if (e && e.k === 'signal' && g.n > 2) g.n = 2; } const [a, b] = guideText(g), ok = g.n != null && D.n === g.n;
   // 역이 가까우면 거리마다 알맞은 속도를 보여 준다
   let tab = ''; const L = D.r.main ? [1500, 800, 400, 150, 50] : [300, 200, 100, 50, 20];
   if (D.st === 'run' && g.rem > 0 && g.rem < L[0] * 1.25) { const nx = L.findIndex(d => d < g.rem); tab = `<ol>${L.map((d, i) => `<li class="${i === nx ? 'nx' : nx < 0 || i < nx ? 'done' : ''}"><small>${d.toLocaleString()}m</small><b>${Math.round(Math.min(limAt(D.T, target() - d) - 3, speedFor(d) * 3.6))}</b></li>`).join('')}<li class="${nx < 0 ? 'nx' : ''}"><small>정지선</small><b>0</b></li></ol>`; }
   const html = `<p class="${ok ? 'ok' : ''}">${a}</p><span>${b}</span>${tab}`; if (el._h !== html) { el.innerHTML = el._h = html; $('#drive').style.setProperty('--gh', el.offsetHeight + 10 + 'px'); }
   if (g.n != null && !ok && !D.eb1) { const w = $('#want'); w.hidden = false; w.style.top = 8 + (g.n + 8.5) / 14 * ($('#lever').clientHeight - 16) + 'px'; }
-  if (g.ph === 'open' || g.ph === 'over' || g.ph === 'dwell' && D.wait <= 0) $('#door').classList.add('tip');
+  if (g.ph === 'open' || g.ph === 'over' || g.ph === 'dwell' && D.wait <= 0 && !doorBad()) $('#door').classList.add('tip');
   lesson(g);
 }
 // ---------- 연습 운전: 중요한 순간마다 시간을 멈추고 설명 ----------
