@@ -27,7 +27,7 @@ function coach() {
   else { n = 0; g.ph = 'coast'; if (k < lim - pad - 9 && slack > v * 14 + 60) { g.ph = 'go'; n = 5; } }
   g.n = n; g.free = Math.max(0, rem - v * v / (2 * 3.1 * u) - v * 1.1); return g;
 }
-const guideOn = () => D && !D.auto && !(D.mi && D.mi.m.noguide) && gset.on !== 0;
+const markOn = () => D && !D.auto && !(D.mi && D.mi.m.noguide), guideOn = () => markOn() && gset.on !== 0; // 계기판의 알맞은 속도 눈금은 안내를 꺼도 남긴다
 const mt = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : d >= 100 ? Math.round(d / 10) * 10 + 'm' : Math.max(0, Math.round(d)) + 'm';
 const phs = matchMedia('(pointer:coarse)').matches; // 터치 화면이면 단축키 대신 버튼 이름만
 function guideText(g) { // [할 일, 이유]
@@ -46,7 +46,7 @@ function guideText(g) { // [할 일, 이유]
 }
 function drawGuide() {
   const el = $('#guide'), on = guideOn(); $('#tools [data-a=guide]').classList.toggle('on', gset.on !== 0); el.hidden = !on || !!D.hold && !el.classList.contains('hot'); $('#door').classList.remove('tip'); $('#want').hidden = true;
-  if (!on) return void $('#drive').style.setProperty('--gh', '0px');
+  if (!on && markOn()) coach(); if (!on) return void $('#drive').style.setProperty('--gh', '0px');
   const g = coach(); { const e = fltOn(); if (e && e.stop && D.st === 'run') g.n = e.stop === 1 ? -5 : null; else if (e && e.k === 'signal' && g.n > 2) g.n = 2; } const [a, b] = guideText(g), ok = g.n != null && D.n === g.n;
   // 역이 가까우면 거리마다 알맞은 속도를 보여 준다
   let tab = ''; const L = D.r.main ? [1500, 800, 400, 150, 50] : [300, 200, 100, 50, 20];
