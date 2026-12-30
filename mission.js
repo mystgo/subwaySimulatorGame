@@ -28,7 +28,7 @@ const MIS = [
     { id: 'd3', t: '정신없는 하루', r: '4호선', from: '혜화', n: 4, h: 18, ev: { 0: 'thief', 1: 'sick', 2: 'fight' }, bag: [1, 3], d: '역마다 사건이 터집니다. 하나도 놓치지 말고 처리하세요.', g: [['ev'], ['score', 88], ['time', 1.05]] },
     { id: 'd4', t: '폭설 속 KTX', r: '강릉선 KTX-이음', from: '평창', n: 1, h: 8, wx: 'snow', d: '대관령으로 가는 길에 눈이 쏟아집니다. 진부역에서 기다리는 승객에게 안전하게 가세요.', g: [['arrive'], ['time', 1.12], ['err', 60]] },
     { id: 'd5', t: '기관사 시험', r: '2호선 순환', from: '강남', n: 5, h: 12, noguide: 1, d: '안내 없이 다섯 역을 달립니다. 지금까지 배운 것을 모두 보여 주세요.', g: [['score', 90], ['err', 40], ['score', 96]] },
-    { id: 'd6', t: '객실에 연기가', r: '7호선', from: '노원', n: 3, h: 18.3, ev: { 1: 'smoke' }, d: '퇴근길 객실에서 연기가 납니다. 승객을 옆 칸으로 옮기고 다음 역까지 가서 소방대에 맡기세요.', g: [['ev'], ['noeb'], ['err', 80]] },
+    { id: 'd6', t: '객실에 연기가', r: '7호선', from: '노원', n: 3, h: 18.3, ev: { 1: 'smoke' }, d: '퇴근길 객실에서 연기가 납니다. 바로 열차를 세우고 119를 부른 뒤 승객을 옆 칸으로 옮기세요.', g: [['ev'], ['noeb'], ['err', 80]] },
     { id: 'd7', t: '비상 대응 훈련', r: '4호선', from: '혜화', n: 4, h: 13, ev: { 0: 'motor', 1: 'power', 2: 'brake', 3: 'signal' }, d: '동력 고장, 단전, 브레이크 고장, 신호 장애가 차례로 일어납니다. 하나씩 침착하게 처리하세요.', g: [['ev'], ['arrive'], ['score', 88]] }] }];
 const RANK = [[0, '견습 기관사'], [6, '기관사'], [16, '선임 기관사'], [30, '수석 기관사'], [48, '명예 기관사']], ALLM = MIS.flatMap(c => c.L), MKEY = 'krs-mission';
 const mst = (() => { try { return JSON.parse(localStorage.getItem(MKEY)) || {}; } catch { return {}; } })(); mst.s = mst.s || {}; if (mst.ds == null) mst.ds = mst.day ? 3 : 0; /* 예전에는 오늘의 미션에 별을 주지 않았다 */ const msave = () => { try { localStorage.setItem(MKEY, JSON.stringify(mst)); } catch {} };

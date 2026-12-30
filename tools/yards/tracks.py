@@ -26,14 +26,14 @@ for k,r in enumerate(R):
   for i,c in enumerate(C):
     if c is None:C[i]=last
     last=C[i]
-  for _ in range(2):C=[collections.Counter(C[max(0,i-3):i+4]).most_common(1)[0][0] for i in range(len(C))]
+  C=[collections.Counter(C[max(0,i-2):i+3]).most_common(1)[0][0] for i in range(len(C))]
   while 1:
     U=[];[U[-1].__setitem__(1,U[-1][1]+1) if U and U[-1][0]==c else U.append([c,1]) for c in C]
-    s=[j for j,(c,n) in enumerate(U) if n<(12 if c==100 else 7)]
+    s=[j for j,(c,n) in enumerate(U) if n<(12 if c==100 else 5)]
     if not s or len(U)==1:break
     j=min(s,key=lambda j:U[j][1]);o=[U[q] for q in(j-1,j+1) if 0<=q<len(U)];U[j][0]=0 if any(q[0]==0 for q in o) else max(o,key=lambda q:q[1])[0];C=[c for c,n in U for _ in range(n)]
   for j in range(1,len(U)-1): # 복복선 사이에 잠깐 비는 곳은 이어 준다
-    if U[j][0]==0 and U[j][1]<30 and 0<U[j-1][0]<100 and 0<U[j+1][0]<100:U[j][0]=U[j-1][0]
+    if U[j][0]==0 and U[j][1]<8 and 0<U[j-1][0]<100 and 0<U[j+1][0]<100:U[j][0]=U[j-1][0]
   if sum(n for c,n in U if c==100)<.06*len(C):U=[[0 if c==100 else c,n] for c,n in U]
   def J(U):
     V=[]
@@ -43,11 +43,11 @@ for k,r in enumerate(R):
     return V
   U=J(U)
   while 1: # 복복선 안에서 좌우가 잠깐 뒤집히는 곳은 긴 쪽을 따른다
-    s=[j for j,(c,n) in enumerate(U) if 0<c<100 and n<12 and any(0<=q<len(U) and 0<U[q][0]<100 for q in(j-1,j+1))]
+    s=[j for j,(c,n) in enumerate(U) if 0<c<100 and n<7 and any(0<=q<len(U) and 0<U[q][0]<100 for q in(j-1,j+1))]
     if not s:break
     j=min(s,key=lambda j:U[j][1]);U[j][0]=max([U[q] for q in(j-1,j+1) if 0<=q<len(U) and 0<U[q][0]<100],key=lambda q:q[1])[0];U=J(U)
-  for u in U: # 1.5km도 안 되는 복복선은 역 구내로 본다
-    if 0<u[0]<100 and u[1]<15:u[0]=0
+  for u in U: # 600m도 안 되는 복복선은 역 구내로 본다
+    if 0<u[0]<100 and u[1]<6:u[0]=0
   V=[]
   for c,n in U:
     if V and V[-1][0]==c:V[-1][1]+=n
@@ -63,6 +63,12 @@ for k,r in enumerate(R):
     p={a[0]:a[1] for a in r['s']};a,b=SINGLE[r['n']]
     if b:x=p[b]-300;L=[0,100]+[v for i in range(0,len(L),2) for v in ((max(L[i],x),L[i+1]) if (L[i+2] if i+2<len(L) else 1e9)>x else ())]
     else:L=[v for i in range(0,len(L),2) if L[i]<p[a]-400 for v in L[i:i+2]]+[p[a]-400,100]
+  # 서울~구로는 세 복선이 입체로 엇갈려 자동으로는 가려지지 않는다. 지도 단면을 읽어 정한 값: 기차는 1호선이 왼쪽에 있다가 노량진을 지나 오른쪽으로 바뀐다
+  if '용산' in q0 and '구로' in q0 and q0['용산']<q0['구로']:
+    e=q0['구로']+(1000 if r['k'] in MAIN else 400);X=[(0,40),(q0['노량진']+900,4)] if r['k'] in MAIN else [(q0['서울']+400,4),(q0['용산']-200,22),(q0['대방']-115,40),(q0['신도림']-100,20)] if '남영' in q0 else []
+    if X:
+      at=[v for z,v in zip(L[::2],L[1::2]) if z<=e][-1];pre=[v for i in range(0,len(L),2) if L[i]<X[0][0] for v in L[i:i+2]];rest=[v for i in range(0,len(L),2) if L[i]>e for v in L[i:i+2]];L=[*pre,*(v for x in X for v in (int(round(x[0],-2)),x[1])),int(round(e,-2)),at,*rest]
+      L=[v for i in range(0,len(L),2) if i==0 or L[i+1]!=L[i-1] for v in L[i:i+2]]
   # 옆 선로까지의 실제 거리: 구간마다 [시작(100m), 왼쪽 수, 오른쪽 수, 거리(0.5m)…], 100m마다 왼쪽 가까운 것부터 그다음 오른쪽
   r['w']=[]
   for q in range(0,len(L),2):

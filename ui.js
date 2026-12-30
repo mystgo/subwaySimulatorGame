@@ -71,7 +71,7 @@ function showResult(r, dir, L, o = {}) {
 // ---------- 운전 화면 ----------
 const NAMES = ['비상', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', 'N', 'P1', 'P2', 'P3', 'P4', 'P5']; // -8 … 5
 function buildLever() { $('#notches').innerHTML = NAMES.map((n, i) => `<i class="${i > 8 ? 'p' : i === 0 ? 'e' : ''}">${n}</i>`).join(''); }
-function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2) D.eb++; if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (n > 0 && D.ev && D.ev.f && D.ev.stop === 2) { say('처리가 끝날 때까지 출발할 수 없습니다.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
+function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2 && !(D.ev && D.ev.k === 'smoke' && D.ev.stop === 1)) D.eb++; /* 연기가 나서 세우는 비상 제동은 감점하지 않는다 */ if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (n > 0 && D.ev && D.ev.f && D.ev.stop === 2) { say('처리가 끝날 때까지 출발할 수 없습니다.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
 // 비상 제동 풀기: 제한 속도를 넘은 채로 풀면 B4로 계속 줄이고, 다시 가속하기 전에는 또 걸리지 않는다
 const ebOn = () => !!D && D.st === 'run' && D.v > .05 && (D.eb1 || D.n === -8);
 function ebOff() {
