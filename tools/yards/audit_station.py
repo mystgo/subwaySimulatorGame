@@ -1,5 +1,5 @@
 import sys,pickle,re,collections,json
-sys.path.insert(0,'/home/user/subwaysimulatorgame/tools/yards')
+sys.path.insert(0,'tools/yards')
 import encode as E
 R=json.load(open('routes.json'));A=pickle.load(open('st.pkl','rb'))
 C=collections.Counter();out=collections.defaultdict(list)

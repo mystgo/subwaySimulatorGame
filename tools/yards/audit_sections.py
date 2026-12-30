@@ -1,5 +1,5 @@
 # 전수검사: 게임이 그리는 선로·승강장을 지도 원본 단면과 역마다, 100m마다 견준다
-import sys;sys.path.insert(0,'/home/user/subwaysimulatorgame/tools/yards')
+import sys;sys.path.insert(0,'tools/yards')
 from sections import *
 import pickle
 from multiprocessing import Pool
