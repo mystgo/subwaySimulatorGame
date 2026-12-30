@@ -128,7 +128,7 @@ async function loadData() { // <script>로 먼저 읽고, 안 되면 fetch로 �
 // ---------- 지도 ----------
 const view = { x: 0, y: 0, s: .002 }; // s = 1m당 픽셀
 const cv = { base: $('#base'), live: $('#live'), text: $('#text'), w: 0, h: 0, dpr: 1, dirty: true };
-let focus = null, sel = null, selStn = null, follow = false, simT = 8 * 3600, rate = 10, C = {}, hits = [];
+let focus = null, sel = null, selStn = null, follow = false, simT = 8 * 3600, rate = 1, C = {}, hits = [];
 const sx = x => (x - view.x) * view.s + cv.w / 2, sy = y => cv.h / 2 - (y - view.y) * view.s;
 function readTheme() {
   const probe = document.createElement('i'); document.body.append(probe);
