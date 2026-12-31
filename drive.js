@@ -149,7 +149,7 @@ const xAt = (T, d, m = 0, low = 0) => T.xs.find(c => Math.abs(d - c.d) < c.w / 2
 const limAt = (T, d) => T.L[clamp(Math.floor((d + EXT) / STEP), 0, T.n - 1)];
 
 // ---------- 소리 ----------
-const Snd = {
+const Snd = { vs: [],
   on: true, start() { if (this.c) return this.c.resume(); try { const c = this.c = new (window.AudioContext || webkitAudioContext)(); const m = this.m = c.createGain(); m.gain.value = this.on ? .5 : 0; m.connect(c.destination);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), q = nb.getChannelData(0); let l = 0; for (let i = 0; i < q.length; i++) q[i] = l = l * .96 + (Math.random() * 2 - 1) * .3; const s = c.createBufferSource(); s.buffer = nb; s.loop = true; this.nf = c.createBiquadFilter(); this.nf.type = 'lowpass'; this.ng = c.createGain(); this.ng.gain.value = 0; s.connect(this.nf); this.nf.connect(this.ng); this.ng.connect(m); s.start();
     this.o = c.createOscillator(); this.o.type = 'sawtooth'; this.of = c.createBiquadFilter(); this.of.type = 'bandpass'; this.of.Q.value = 1.2; this.og = c.createGain(); this.og.gain.value = 0; this.o.connect(this.of); this.of.connect(this.og); this.og.connect(m); this.o.start();
@@ -227,7 +227,7 @@ const saveDrive = () => D && { r: D.r.id, dir: D.dir, from: D.i, to: D.to, clock
 function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }, mi = D.mi; endDrive(); mi ? misResult(r, L, mi) : showResult(r, dir, L, o); }
 function step(dt) {
   const { sp, T } = D; D.t += dt; D.mt += dt; if (D.mi) misStep(dt);
-  if (D.st === 'run' && D.hud !== D.i && D.v > 7 && D.i < D.to && D.fast <= 2 && (D.r.main || (D.i - D.from) % 5 === 0) && !(D.ev && D.ev.st !== 'done') && !D.rd && target() - D.d > (D.r.main ? 4500 : 560) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hud = D.i; Snd.depart(); } /* 출발한 뒤 행선지 방송 */
+  if (D.st === 'run' && D.hud !== D.i && D.v > 7 && D.i < D.to && D.fast <= 2 && !(D.ev && D.ev.st !== 'done') && !D.rd && target() - D.d > (D.r.main ? 4500 : 560) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hud = D.i; Snd.depart(); } /* 출발한 뒤 행선지 방송 */
   if (D.st === 'dwell') { D.wait -= dt; D.v = 0; if (D.hur !== D.i && D.i < D.to && D.fast <= 2 && !(D.ev && D.ev.st !== 'done') && !D.trap && (D.i === D.from || D.r.main) && (D.i === D.from ? D.t >= D.dep - 18.5 : D.wait <= 6) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hur = D.i; Snd.plat(); } /* 출발 전 승강장 방송 */ if (D.auto && D.wait <= 0) { if (D.i >= D.to) return finishDrive(); if (D.t >= D.dep - 3) doorAction(); } return; }
   const S = target(), rem = S - D.d;
   if (D.st === 'back') { D.d -= Math.min(4, Math.max(.15, -rem * .4)) * dt; if (D.d <= S + .2) { D.st = 'run'; arrive(D.d - S); } return; }
