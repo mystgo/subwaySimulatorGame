@@ -40,6 +40,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 - CC BY 4.0, kasparbossers: [1호선 855257](https://freesound.org/people/kasparbossers/sounds/855257/), [2호선 885706](https://freesound.org/people/kasparbossers/sounds/885706/), [3호선 855267](https://freesound.org/people/kasparbossers/sounds/855267/), [5호선 855258](https://freesound.org/people/kasparbossers/sounds/855258/)
 - CC BY 4.0, ultradust: [4호선 167737](https://freesound.org/people/ultradust/sounds/167737/)
+- CC BY 4.0, caquet: 레일 이음매를 지나는 소리 [Inside Train Wagon 157492](https://freesound.org/people/caquet/sounds/157492/). 이음매를 지나는 순간만 잘라 바탕 소음을 덜어 냈습니다(`tools/joint_rec.py`)
 - CC BY 3.0, tweeterdj: [광주 지하철 29650](https://freesound.org/people/tweeterdj/sounds/29650/)
 - CC Sampling Plus 1.0, dorimcheon: [7호선 32872](https://freesound.org/people/dorimcheon/sounds/32872/)
 - CC0: MPooman [KTX 652702](https://freesound.org/people/MPooman/sounds/652702/), [8호선 663788](https://freesound.org/people/MPooman/sounds/663788/), dmsb11 [공항철도 727111](https://freesound.org/people/dmsb11/sounds/727111/), dikolson [서울 419485](https://freesound.org/people/dikolson/sounds/419485/), [419486](https://freesound.org/people/dikolson/sounds/419486/)
