@@ -26,7 +26,7 @@
 - 종착역 방송은 `tools/voice_last.py`로 만들어 `voice/last.js`로 묶는다. 앞마디만 새로 녹음하고 역 이름은 있던 녹음을 잘라 잇는다. 역 이름 녹음을 바꾸면 `cut`과 `pack`을 다시 돌린다
 - 무전 목소리는 `tools/voice_radio.py`(관제, 나)와 `tools/voice_driver.py`(기관사)로 만들어 `voice/radio-*.js`로 묶는다. 비상상황의 방송과 무전은 `tools/voice_emg.py`로 만들어 `voice/emg.js`, `voice/emg2.js`로 묶는다. 문장은 `radio.js`, `fault.js`와 글자까지 같아야 한다
 - `radio.js` 무전(관제, 앞·뒤·맞은편 열차, 다른 노선). 상대의 실제 위치와 속도로 답한다. 편성(KTX 20량, 산천 10량과 10+10량 연결 등)은 `sim.js`의 `FORMS`
-- `routes.json`의 `w`는 옆 선로까지의 실제 간격이다. 한강철교의 A·B(단선)·C·D(복선) 다리도 이 값으로 떨어져 선다. `tools/yards`에서 unfold, regeom, tunnels, tracks_scan, tracks, fixes, crossings 순으로 돌린 뒤 `tools/pack.py`를 실행한다. `fixes`는 지도 단면과 위키백과를 사람이 맞춰 보고 고친 역이고, `crossings`는 도로 자료(`road_fetch`)로 노선의 철교·굴다리·고가도로·육교 자리(`x`)를 찾는다. `audit_sections`, `audit_station`, `audit_line`은 모든 역과 역 사이 100m마다의 선로를 지도와 견주어 다른 곳을 뽑는다
+- `routes.json`의 `w`는 옆 선로까지의 실제 간격이다. 한강철교의 A·B(단선)·C·D(복선) 다리도 이 값으로 떨어져 선다. `tools/yards`에서 unfold, regeom, tunnels, tracks_scan, tracks, fixes, crossings 순으로 돌린 뒤 `tools/pack.py`를 실행한다. `fixes`는 지도 단면과 위키백과를 사람이 맞춰 보고 고친 역이고, `crossings`는 도로 자료(`road_fetch`)로 노선의 철교·굴다리·고가도로·육교 자리(`x`)를 찾는다. 옆 선로는 게임이 줄마다 끝까지 이어 만들며(`drive.js`의 `sideTracks`), 끊어진 줄이 없는지는 `tools/yards/check_tracks.js`의 방법으로 전 노선을 확인한다. `audit_sections`, `audit_station`, `audit_line`은 모든 역과 역 사이 100m마다의 선로를 지도와 견주어 다른 곳을 뽑는다
 - 승강장 높이는 서는 열차 종류로 정한다(전동차·ITX-청춘 1.1m, 일반 열차와 KTX 0.5m)
 - `tools/` 데이터 가공 스크립트
 - `data.js`, `assets/pack*.js`, `assets/crowd.js`는 `python3 tools/pack.py`가 json과 webp로 만든 묶음입니다. 자료를 바꾸면 다시 실행하고 `sw.js`의 `BIG` 번호를 올리세요. fetch가 막힌 뷰어에서도 열리게 하려고 `<script>`로 읽습니다.
