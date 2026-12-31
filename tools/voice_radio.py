@@ -13,7 +13,7 @@ def num(n):
         if a: s += (S[a] if a > 1 or u == 1 else '') + k
     return s
 def spoken(t):
-    t = t.replace('4.19', '사일구').replace('119', '일일구').replace('km', ' 킬로미터').replace('m입', ' 미터입')
+    t = t.replace('4.19', '사일구').replace('119', '일일구').replace('112', '일일이').replace('km', ' 킬로미터').replace('m입', ' 미터입')
     t = re.sub(r'(\d+)\.(\d)', lambda m: num(m[1]) + '점' + S[int(m[2])], t); return re.sub(r'\d+', lambda m: num(m[0]), t)
 KM = [f'{i}m' for i in range(100, 1000, 100)] + [f'{i / 2:.1f}'.replace('.0', '') + 'km' for i in range(2, 10)] + [f'{i}km' for i in [*range(5, 10), *range(10, 50, 5), *range(50, 100, 10), *range(100, 500, 50)]]
 DIST = [f'거리는 약 {k}입니다.' for k in KM]

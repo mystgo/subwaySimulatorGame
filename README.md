@@ -25,7 +25,9 @@
 - `desk.js` 3D 운전대: 바늘 계기 또는 운전 화면, 표시등, 끌어서 움직이는 제어기와 누르는 단추. 기본은 `dash.js`의 큰 계기판이고, 메뉴의 "실감 운전대"를 켜면 이 화면이 된다. 문 상태와 승객 수는 어느 쪽에서나 오른쪽 태블릿(`tabHud`)에 보인다
 - 종착역 방송은 `tools/voice_last.py`로 만들어 `voice/last.js`로 묶는다. 앞마디만 새로 녹음하고 역 이름은 있던 녹음을 잘라 잇는다. 역 이름 녹음을 바꾸면 `cut`과 `pack`을 다시 돌린다
 - 출발 전 승강장 방송(곧 출발하니 빨리 타 달라는 말)은 `tools/voice_plat.py`로 만들어 `voice/plat.js`로 묶는다. 행선지나 열차 이름이 늘면 그 파일의 목록도 늘린다. 없는 행선지는 이름 없는 문장으로 대신한다
-- 무전 목소리는 `tools/voice_radio.py`(관제, 나)와 `tools/voice_driver.py`(기관사)로 만들어 `voice/radio-*.js`로 묶는다. 비상상황의 방송과 무전은 `tools/voice_emg.py`로 만들어 `voice/emg.js`, `voice/emg2.js`로 묶는다. 문장은 `radio.js`, `fault.js`와 글자까지 같아야 한다
+- 출발한 뒤 나오는 ‘어디에서 어디까지 가는 열차’ 방송은 `tools/voice_dep.py`가 `tools/dep_text.json`의 문장으로 만들어 `voice/dep-*.js`로 묶는다. 문장은 `sound.js`의 `depText`와 같아야 한다
+- 편하게 주고받는 무전 말(`radio.js`의 `TALK`, `CALLS`)은 `tools/voice_talk.py`로 만들어 `voice/radio-t*.js`로 묶는다
+- 무전 목소리는 `tools/voice_radio.py`(관제, 나)와 `tools/voice_driver.py`(기관사)로 만들어 `voice/radio-*.js`로 묶는다. 비상상황의 방송과 무전은 `tools/voice_emg.py`로 만들어 `voice/emg.js`, `voice/emg2.js`, `voice/emg3.js`(역 사이 비상 제동에 119와 112가 오는 상황)로 묶는다. 문장은 `radio.js`, `fault.js`와 글자까지 같아야 한다
 - `radio.js` 무전(관제, 앞·뒤·맞은편 열차, 다른 노선). 상대의 실제 위치와 속도로 답한다. 편성(KTX 20량, 산천 10량과 10+10량 연결 등)은 `sim.js`의 `FORMS`
 - `routes.json`의 `w`는 옆 선로까지의 실제 간격이다. 한강철교의 A·B(단선)·C·D(복선) 다리도 이 값으로 떨어져 선다. `tools/yards`에서 unfold, regeom, tunnels, tracks_scan, tracks, fixes, crossings 순으로 돌린 뒤 `tools/pack.py`를 실행한다. `fixes`는 지도 단면과 위키백과를 사람이 맞춰 보고 고친 역이고, `crossings`는 도로 자료(`road_fetch`)로 노선의 철교·굴다리·고가도로·육교 자리(`x`)를 찾는다. 옆 선로는 게임이 줄마다 끝까지 이어 만들며(`drive.js`의 `sideTracks`), 끊어진 줄이 없는지는 `tools/yards/check_tracks.js`의 방법으로 전 노선을 확인한다. `audit_sections`, `audit_station`, `audit_line`은 모든 역과 역 사이 100m마다의 선로를 지도와 견주어 다른 곳을 뽑는다
 - 승강장 높이는 서는 열차 종류로 정한다(전동차·ITX-청춘 1.1m, 일반 열차와 KTX 0.5m)

@@ -71,14 +71,14 @@ function showResult(r, dir, L, o = {}) {
 // ---------- 운전 화면 ----------
 const NAMES = ['비상', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1', 'N', 'P1', 'P2', 'P3', 'P4', 'P5']; // -8 … 5
 function buildLever() { $('#notches').innerHTML = NAMES.map((n, i) => `<i class="${i > 8 ? 'p' : i === 0 ? 'e' : ''}">${n}</i>`).join(''); }
-function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2 && !(D.ev && D.ev.k === 'smoke' && D.ev.stop === 1)) D.eb++; /* 연기가 나서 세우는 비상 제동은 감점하지 않는다 */ if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (n > 0 && D.ev && D.ev.f && D.ev.stop === 2) { say('처리가 끝날 때까지 출발할 수 없습니다.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
+function setNotch(n) { if (!D || D.eb1) return; n = clamp(Math.round(n), -8, 5); if (D.auto) toggleAuto(); if (n === -8 && D.n !== -8 && D.v > 2 && !(D.ev && D.ev.st === 'on' && (!D.ev.f || D.ev.k === 'smoke' && D.ev.stop === 1))) D.eb++; /* 객실에 급한 일이 있어 세우는 비상 제동은 감점하지 않는다 */ if (n > 0 && D.st === 'dwell') { say('먼저 출입문을 닫으세요.', false); n = 0; } if (n > 0 && D.ev && D.ev.f && D.ev.stop === 2) { say('처리가 끝날 때까지 출발할 수 없습니다.', false); n = 0; } if (D.st === 'back') return; D.n = n; hud(); }
 // 비상 제동 풀기: 제한 속도를 넘은 채로 풀면 B4로 계속 줄이고, 다시 가속하기 전에는 또 걸리지 않는다
 const ebOn = () => !!D && D.st === 'run' && D.v > .05 && (D.eb1 || D.n === -8);
 function ebOff() {
   if (!ebOn()) return; if (D.ev && D.ev.k === 'track' && D.ev.st === 'on' && D.ev.stop === 1 && D.eb1) return say('바로 앞에 이물질이 있어 지금은 풀 수 없습니다.', false);
   const lim = limAt(D.T, D.d), over = D.v * 3.6 > lim; D.eb1 = false; D.ebr = 1; D.n = over ? -4 : 0; say(over ? `비상 제동을 풀었습니다. 제한 ${lim}km/h까지 B4로 줄입니다.` : '비상 제동을 풀었습니다. 레버로 이어서 운전하세요.', false); hud(true); }
 function ebToggle() { const t = performance.now(); if (ebOn()) { if (t - (D.ebT || 0) > 700) ebOff(); } else { setNotch(-8); D.ebT = t; } } // 놀라서 두 번 누르면 풀리지 않게 조금 기다린다
-function toggleAuto() { if (D.mi) return say('미션 중에는 직접 운전해야 합니다.', false); D.auto = !D.auto; if (D.auto) { if (D.n === -8 && D.v > .05) D.eb1 = true; if (D.eb1) say('비상 제동으로 멈춘 뒤 자동운전을 시작합니다. 바로 풀려면 비상 제동 풀기를 누르세요.', false); } else if (!D.eb1) D.n = D.v > .5 ? 0 : -5; hud(true); }
+function toggleAuto() { if (D.mi) return say('미션 중에는 직접 운전해야 합니다.', false); D.auto = !D.auto; if (D.auto) { if (D.n === -8 && D.v > .05) D.eb1 = true; if (D.eb1) say('비상 제동으로 멈춘 뒤 자동운전을 시작합니다. 바로 풀려면 비상 제동 풀기를 누르세요.', false); else if (D.st === 'run' && D.v > 3 && D.v * D.v / (2 * Math.max(1, target() - D.d)) > D.sp.b * 1.1) say('역이 너무 가깝습니다. 자동운전으로 세게 줄여도 정지선을 지나칠 수 있습니다.', false); } else if (!D.eb1) D.n = D.v > .5 ? 0 : -5; hud(true); }
 // 화면 위 요소들의 자리: 보이는 것들의 크기를 재서 서로 겹치지 않게 놓는다. 자리가 모자라면 자막, CCTV 순으로 양보한다
 function place() { placeAll(); tabPlace(); }
 function placeAll() {

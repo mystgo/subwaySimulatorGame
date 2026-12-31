@@ -60,6 +60,13 @@ Object.assign(Snd, {
     const j = Math.floor(d / 25); if (this.j !== undefined && j > this.j && j - this.j < 4 && v > 1.5) { let m = 1; while (25 * m / v < .85) m *= 2; if (j % m === 0) { this.joint(Math.min(1, .5 + k / 110) * (rub ? .2 : jn ? .75 + jg * .45 : .6) * (jn === 50 && j / m % 2 ? .75 : 1) * (hi ? 1.25 : 1), jr, v < 7); } } this.j = j; // 빠를 때는 몇 번에 한 번만 울려 뭉개지지 않게 한다
     // 역 앞뒤의 분기기: 짧게 여러 번 덜컹거린다
     if (!rub && v > 2) { const e = Math.floor(d / 7); if (e !== this.e) { this.e = e; for (const s of T.stn.slice(Math.max(0, D.i), D.i + 2)) { const has = main || (s.d * 7.3 + s.n.length * 31) % 1 < .4 || s === T.stn[0] || s === T.stn[T.stn.length - 1], q = Math.abs(d - s.d) - s.half; if (has && q > 25 && q < 25 + (main ? 60 : 34)) { this.joint(Math.min(.7, .25 + k / 150), jr * (1 + .05 * (e % 3)), 1); } } } } },
+  // 출발하고 나서: 어디서 어디까지 가는 열차인지(voice/dep-*.js, tools/voice_dep.py). 중간에서 떠나거나 끝나는 열차는 녹음이 없으면 행선지만 말한다
+  depText(r, dir, T) {
+    const n = T.idx.length - 1, A = tStop(r, dir, T, 0).trim(), B = tStop(r, dir, T, n).trim(), y = x => /역$/.test(x) ? x : x + '역', l = lineName(r.k), L = { 김포골드: '김포골드라인', 의정부: '의정부 경전철', 인천1: '인천 1호선', 인천2: '인천 2호선' }[l] || (/(선|철도|라인|A)$/.test(l) ? l : l + '선'), t = r.n.split(' ').pop();
+    if (r.main) return [`우리 열차는 ${y(A)}을 출발해 ${y(B)}까지 가는 ${t === '무궁화' || t === '새마을' ? t + '호' : t} 열차입니다.`, `이 열차는 ${B}행 열차입니다.`]; if (r.loop && T.idx[n] === r.s.length - 1) return [`이 열차는 ${L} ${dir ? '외선순환' : '내선순환'} 열차입니다.`]; return [`이 열차는 ${y(A)}에서 ${y(B)}까지 가는 ${L} 열차입니다.`, `이 열차는 ${B}행 열차입니다.`]; },
+  async depart() {
+    if (!this.c || !this.on || !D) return; const me = this.vn, w = D, no = t => 'dep-' + [...t].reduce((a, x) => a + x.codePointAt(0), 0) % 16, V = () => window.VOX || {}; let q = null; for (const t of this.depText(D.r, D.dir, D.T.trip)) { if (!V()[t]) await this.vox(no(t), 1); if (V()[t]) { q = t; break; } }
+    if (!q || me !== this.vn || D !== w || D.st !== 'run') return; const th = '오늘도 저희 열차를 이용해 주셔서 감사합니다. 목적지까지 편안하게 모시겠습니다.'; if (D.r.main && !V()[th]) await this.vox(no(th), 1); if (me !== this.vn || D !== w || D.st !== 'run') return; const L = D.r.main && V()[th] ? [q, th] : [q]; this.say(L, D.r.k, D.r.main ? 'ding' : 0); return L; },
   // 출발 전 승강장 방송: 곧 출발하니 빨리 타 달라는 말(voice/plat.js). 열차 안 방송과 달리 바깥 스피커에서 나오므로 운전실과 객실에서는 조금 멀게 들린다
   async plat() {
     if (!this.c || !this.on || !D) return; const me = this.vn, w = D, n = D.r.n.split(' ').pop(), hurry = '아직 타지 못하신 고객께서는 빨리 승차해 주시기 바랍니다.'; let q = D.r.main ? [`${dest(D.r, D.dir, D.T.trip)} ${n === '무궁화' || n === '새마을' ? n + '호' : n} 열차가 곧 출발하겠습니다.`, hurry] : ['출입문이 곧 닫힙니다. 빨리 승차해 주시기 바랍니다.'];

@@ -6,6 +6,7 @@
 import sys, os, re, json, time, difflib, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import voice
 ORDER = ['2', '5', 'KTX', '1', '3', '4', '7', '9', '무궁화', 'ITX-새마을', '6', '8', '신분당', '수인·분당', '경의·중앙', '공항철도', 'SRT']
+TEMP = .6  # 억양이 달라지는 폭. 무전처럼 편한 말은 더 높인다
 MIN = .7  # 이보다 짧으면 잘못 만든 것으로 본다
 REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice_ref/ga.flac'); REFT = '이번 역은 왕십리, 왕십리역입니다. 내리실 문은 오른쪽입니다. 오호선으로 갈아타실 분은 이번 역에서 내리시기 바랍니다.'
 def tidy(x, sr):  # 앞뒤 침묵을 자르고, 말 사이가 너무 비면 줄인다
@@ -22,7 +23,7 @@ def main(model, text, out, aux=None):
     m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); ref = m.create_voice_clone_prompt(ref_audio=REF, ref_text=REFT); best = {}; tries = {}; t0 = time.time(); done = 0; N = len(L); win = 96
     while L:
         W = L[:win]; W.sort(key=lim); mid = W[:16] if len(W) <= 16 else W[(q := min(range(0, len(W) - 15, 16), key=lambda i: -sum(tries.get(t, 0) for t in W[i:i + 16]))):q + 16]; mid = mid[-3:] if max(map(lim, mid)) > 130 else mid; torch.manual_seed(7 + sum(tries.get(t, 0) for t in mid) + len(L))
-        w, sr = m.generate_voice_clone(text=[say(t) for t in mid], language=['English' if t[0] == 'E' and t[2:3] == ':' else 'Korean' for t in mid], voice_clone_prompt=ref * len(mid), max_new_tokens=max(map(lim, mid)), temperature=.6, top_p=.9, subtalker_temperature=.6)
+        w, sr = m.generate_voice_clone(text=[say(t) for t in mid], language=['English' if t[0] == 'E' and t[2:3] == ':' else 'Korean' for t in mid], voice_clone_prompt=ref * len(mid), max_new_tokens=max(map(lim, mid)), temperature=TEMP, top_p=.9, subtalker_temperature=TEMP)
         for t, x in zip(mid, w):
             x = tidy(np.asarray(x, dtype=np.float32).copy(), sr); tries[t] = tries.get(t, 0) + 1; d = len(x) / sr; full = lim(t) / 12.5; en = t[:3] in ('EN:', 'EM:'); s = 0 if d < MIN or d > full * .97 else (1 if en or not hear else hear(t, x, sr))
             if t not in best or s > best[t][0]: best[t] = (s, x)

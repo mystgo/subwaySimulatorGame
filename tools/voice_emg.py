@@ -12,15 +12,19 @@ ME = ['문 하나가 닫히지 않습니다.', '연기가 나고 있습니다.',
 # 나중에 더한 문장(객실 연기: 그 자리에 세우고 119가 온다). emg.js는 그대로 두고 emg2.js로 따로 묶는다
 A2 = ['열차 안에서 연기가 발생해 열차를 세웠습니다. 소방대원이 오고 있으니 침착하게 옆 칸으로 이동해 주시기 바랍니다.']
 C2 = ['119가 바로 출동했습니다.', '그 자리에 열차를 세우세요.', '소방대가 안전을 확인했습니다.', '조심해서 출발하세요.']
-SETS = {'a': A, 'c': C, 'm': ME, 'f': ME, 'A': A2, 'C': C2}
+# 역 사이에 비상 제동으로 섰을 때 119나 112가 오는 상황. emg3.js로 따로 묶는다(pack3)
+C3 = ['119 구급대를 보냈습니다.', '그 자리에서 기다리세요.', '112에 신고했습니다.', '경찰이 갈 때까지 기다리세요.', '환자를 구급차로 옮겼습니다.', '경찰이 승객을 데려갔습니다.']
+ME3 = ['승객이 쓰러져 열차를 세웠습니다.', '소매치기가 있어 열차를 세웠습니다.', '승객끼리 다퉈 열차를 세웠습니다.', '취한 승객이 있어 열차를 세웠습니다.']
+SETS = {'c3': C3, 'm3': ME3, 'f3': ME3, 'a': A, 'c': C, 'm': ME, 'f': ME, 'A': A2, 'C': C2}
 if __name__ == '__main__':
     a = sys.argv
     if a[1] == 'make':
         voice.COMMON = []; q.ORDER = []; q.MIN = .4; voice.spoken = r.spoken; mod, out, aux = map(os.path.abspath, a[2:5]); REF, REFT = q.REF, q.REFT
         for k in a[5:] or 'acmf':
-            q.REF, q.REFT = (REF, REFT) if k in 'aA' else (f'{HERE}/voice_ref/r_{k.lower()}.flac', r.T1 if k in 'cC' else r.T2); f = f'/tmp/emg_{k}.json'; json.dump({'x': SETS[k]}, open(f, 'w')); print('==', k, len(SETS[k]), flush=True); q.main(mod, f, f'{out}/{k}', aux)
+            q.REF, q.REFT = (REF, REFT) if k in 'aA' else (f'{HERE}/voice_ref/r_{k[0].lower()}.flac', r.T1 if k[0] in 'cC' else r.T2); f = f'/tmp/emg_{k}.json'; json.dump({'x': SETS[k]}, open(f, 'w')); print('==', k, len(SETS[k]), flush=True); q.main(mod, f, f'{out}/{k}', aux)
     else:
         def enc(k, t, *o): return base64.b64encode(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{a[2]}/{k}/{voice.name(t)}.mp3', *o, '-f', 'mp3', '-'], capture_output=True, check=True).stdout).decode()
         D = lambda k, *o: json.dumps({t: enc(k, t, *o) for t in SETS[k]}, ensure_ascii=False, separators=(',', ':')); lo = ('-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '24k')
+        if a[1] == 'pack3': open(f'{a[3]}/emg3.js', 'w').write('window.RVE={' + ','.join(f'{k}:{D(k + "3", *lo)}' for k in 'cmf') + '};\n'); sys.exit()
         open(f'{a[3]}/emg.js', 'w').write('window.VOX=Object.assign(window.VOX||{},' + D('a', '-c:a', 'copy') + ');window.RVX=window.RVX||{};window.RVE={' + ','.join(f'{k}:{D(k, *lo)}' for k in 'cmf') + '};\n')
         open(f'{a[3]}/emg2.js', 'w').write('window.VOX=Object.assign(window.VOX||{},' + D('A', '-c:a', 'copy') + ');window.RVE={c:' + D('C', *lo) + '};\n')
