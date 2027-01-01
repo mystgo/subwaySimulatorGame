@@ -36,9 +36,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## 실제 열차 녹음 (`run/`)
 
-[Freesound](https://freesound.org)의 녹음에서 말소리와 안내 방송이 없는 구간만 잘라 낮은 소리를 줄이고 크기를 맞춘 것입니다(`tools/rail_rec.py`).
+[Freesound](https://freesound.org)의 녹음에서 말소리와 안내 방송이 없는 구간만 잘라 낮은 소리를 줄이고 크기를 맞춘 것입니다. 2호선 정차 소리는 출발 소리를 거꾸로 튼 것입니다(`tools/rail_rec.py`).
 
-- CC BY 4.0, kasparbossers: [1호선 855257](https://freesound.org/people/kasparbossers/sounds/855257/), [2호선 885706](https://freesound.org/people/kasparbossers/sounds/885706/), [3호선 855267](https://freesound.org/people/kasparbossers/sounds/855267/), [5호선 855258](https://freesound.org/people/kasparbossers/sounds/855258/)
+- CC BY 4.0, kasparbossers: [1호선 855257](https://freesound.org/people/kasparbossers/sounds/855257/), [2호선 885706](https://freesound.org/people/kasparbossers/sounds/885706/), [5호선 855258](https://freesound.org/people/kasparbossers/sounds/855258/)
 - CC BY 4.0, ultradust: [4호선 167737](https://freesound.org/people/ultradust/sounds/167737/)
 - CC BY 4.0, caquet: 레일 이음매를 지나는 소리 [Inside Train Wagon 157492](https://freesound.org/people/caquet/sounds/157492/). 이음매를 지나는 순간만 잘라 바탕 소음을 덜어 냈습니다(`tools/joint_rec.py`)
 - CC BY 3.0, tweeterdj: [광주 지하철 29650](https://freesound.org/people/tweeterdj/sounds/29650/)
