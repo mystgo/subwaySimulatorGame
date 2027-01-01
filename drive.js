@@ -191,12 +191,12 @@ const Snd = { vs: [],
 document.addEventListener('visibilitychange', () => { if (Snd.c) document.hidden ? Snd.c.suspend() : D && D.hold !== 'pause' && Snd.c.resume(); if (document.hidden && D && !D.lesson) pauseOn(1); }); // 화면을 벗어나면 마지막 소리가 이어지지 않게 멈춘다
 // ---------- 운행 ----------
 let threeP; const loadThree = () => threeP || (threeP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = ok; s.onerror = () => { threeP = null; no(new Error('three')); }; document.head.append(s); }));
-async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null, res = null, form = null, evm = null }) {
+async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null, res = null, form = null, evm = null, wk = null }) {
   $('#wait').hidden = false; const pct = f => { $('#wait b').textContent = Math.round(f * 100) + '%'; }; pct(0); await Promise.all([loadThree(), loadAssets(pct)]); await new Promise(q => setTimeout(q, 30)); await (document.fonts ? document.fonts.load('700 20px "IBM Plex Sans KR"', '역') : 0);
   $('#drive').hidden = false; $('#modal').hidden = true;
   if (!GLX) initGL();
   { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } setForm(r, form); clearWorld(); const T = makeTrack(r, dir, trip); await twStart(T, T.stn[from].d); if (mi) misSlow(T, mi, res ? res.from : from);
-  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, evm, bank: 0, pitch: 0, mi: mi && { m: mi, res }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
+  const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, wk, open: 1, openT: 0, shutT: 0, mt: 0, evm, bank: 0, pitch: 0, mi: mi && { m: mi, res }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
   $('#wait').hidden = true; planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.${gset.look ? '' : gset.rd === 1 ? ' ' + dkSay() : ' 화면을 옆으로 밀면 운전실을 둘러볼 수 있습니다.'}`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
   $('#lesson').hidden = true; if (!auto && !mi && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = mi ? false : gset.pip ?? !D.lesson; if (mi) { if (res) { D.from = res.from; D.log = res.log; } misInit(mi); } hud();
@@ -235,7 +235,7 @@ function arrive(e) {
   D.i++; const ea = evScore(), en = D.evn, sc = clamp(Math.round(s1 + s2 + s3) + ea, 0, 100); D.log.push({ ea, en, over: D.over, n: D.T.stn[D.i].n, e, late, sc, eb: D.eb, redo: D.redo, jerk: D.jerk, auto: D.usedAuto || D.auto }); D.st = 'dwell'; D.n = -5; D.v = 0; D.openT = D.shutT = 0; Snd.air(); D.wait = Math.min(D.sp.dwell, m ? 25 : 15); D.dep = D.t + D.wait + 8; D.jerk = D.over = D.eb = D.redo = 0; D.usedAuto = false; Snd.door(); planLeg();
   say(D.i >= D.to ? `종착역 ${D.T.stn[D.i].n}에 도착했습니다. ${sc}점` : `${D.T.stn[D.i].n} 정차 ${sc}점 · 오차 ${(a * 100).toFixed(0)}cm${en ? ` · ${en} ${ea > 0 ? '+' : ''}${ea}점` : ''}`, false); if (D.i >= D.to) { D.wait = 12; D.fast = 1; setTimeout(() => D && D.st === 'dwell' && D.i >= D.to && Snd.say([LASTOUT], D.r.k, 'ding'), 1600); } /* 종착역: 모두 내릴 시간을 준다 */ if (D.occ) { D.ld = loadNow(); fltPre(); planEvent(); planStop(); planRunners(); eventArrive(); fltArrive(); }
 }
-const loadNow = () => Math.min(1, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(D.T.stn[Math.min(D.i, D.T.stn.length - 1)].n)));
+const loadNow = () => Math.min(D.r.main ? 1 : 1.25, crowdHour(D.t, D.r) * (.55 + .45 * hubOf(D.T.stn[Math.min(D.i, D.T.stn.length - 1)].n)));
 const saveDrive = () => D && { r: D.r.id, dir: D.dir, from: D.i, to: D.to, clock: D.t, idx: D.T.trip.idx, wx: D.wx };
 function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }, mi = D.mi; endDrive(); mi ? misResult(r, L, mi) : showResult(r, dir, L, o); }
 function step(dt) {
@@ -300,7 +300,7 @@ function render(el) {
   else if (tile) { // 객실 CCTV: 천장 구석에서 내려다본다
     const o = M.own[tile.car], mid = tile.end === 1, e = tile.end === 2 ? 1 : -1; lcdScreen(); c.position.set(tile.end ? -.42 : .42, 3.02, mid ? M.cl * .02 : e * M.cl * (e > 0 && tile.car % unitLen() === 0 || e < 0 && tile.car % unitLen() === unitLen() - 1 ? .24 : .34)); const tg = new THREE.Vector3(-c.position.x * .6, 1.3, c.position.z - e * 4.6); o.localToWorld(c.position); o.localToWorld(tg); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 84 : 74; evTile(c, o, tile); }
   else { c.position.copy(w(camD, S0 * (camTun ? TK(T, camD) - 3.4 : -TK(T, camD) - 4.4), camTun ? 2.8 : 2.3)); c.lookAt(w(D.d - 6, OT(T, D.d - 6), 2)); c.fov = clamp(70 - Math.abs(camD - D.d) * .16, 30, 70); }
-  { if (D.cam >= 4) nr = .08; else if (D.pv != null) nr = .3; if (c.near !== nr) { c.near = nr; if (X.tm) X.tm.gls.opacity = D.cam >= 4 ? .08 : .42; } } c.updateProjectionMatrix(); updateLight(el, D.cam >= 2 ? camTun : tun, camTun, c.position, og); moveTraffic(T, el, og); twHills(T, el, og, !camTun && X.dark < .98); const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); if (D.cam === 0) f.set(og.dx, 0, -og.dy); updateWeather(el, D.cam >= 4 || (D.cam >= 2 ? camTun : tun), f, c.position);
+  { if (D.cam >= 4) nr = .08; else if (D.pv != null) nr = .3; if (c.near !== nr) { c.near = nr; if (X.tm) X.tm.gls.opacity = D.cam >= 4 ? .08 : .42; } } c.updateProjectionMatrix(); updateLight(el, D.cam >= 2 ? camTun : tun, camTun, c.position, og); moveTraffic(T, el, og); twHills(T, el, og, !camTun && X.dark < .98); streetTick(T, el, og, !camTun && X.dark < .9); const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); if (D.cam === 0) f.set(og.dx, 0, -og.dy); updateWeather(el, D.cam >= 4 || (D.cam >= 2 ? camTun : tun), f, c.position);
   fltLight(); propReset(); drawCrowd(T, og, c.position, sideAt(T, T.stn[D.i]), dw ? cur : -1); fltDraw(T, og); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
 }
 // ---------- 객실 CCTV ----------
@@ -335,7 +335,7 @@ const atEnd = () => D.st === 'dwell' && D.i >= D.to, WALK = 1.2;
 const frontOf = p => p.stand === 'sit' ? [p.x + Math.sin(p.r) * (D.r.main ? .28 : .42), p.z + Math.cos(p.r) * (D.r.main ? .28 : .42)] : [p.x, p.z];
 const spotOf = p => ({ x: p.x, z: p.z, r: p.r, y: p.y, stand: p.stand });
 const pathLen = Q => Q.reduce((a, q, i) => i ? a + Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]) : 0, 0);
-function initRiders() { planEvent(); D.occ = GLX.model.own.map((o, i) => o.riders.slice(0, Math.round(riderCount(o, i) * (D.r.main ? .6 : .8))).map(s => ({ ...s, clip: null, sl: s })).filter(p => !inZone(i, p))); planStop(1); planRunners(); initWalkers(); }
+function initRiders() { planEvent(); D.occ = GLX.model.own.map((o, i) => o.riders.slice(0, Math.round(riderCount(o, i) * (D.r.main ? .6 : D.ld > .9 ? .94 : .8))).map(s => ({ ...s, clip: null, sl: s })).filter(p => !inZone(i, p))); planStop(1); planRunners(); initWalkers(); }
 function planStop(first) { // 이번 역에서 누가 내리고, 누가 빈자리로 옮겨 앉고, 누가 타는지 정한다
   const last = atEnd(), t = D.mt, main = D.r.main, s = -D.T.side, lim = last ? 1e9 : D.wait - 1.2, gap = last ? (main ? .5 : .32) : main ? .5 : .5 - .22 * (D.ld || 0), hub = hubOf(D.T.stn[D.i].n), mid = x => main ? 0 : clamp(x * .5, -.35, .35); let mx = 0;
   GLX.model.own.forEach((o, i) => { const out1 = last || !!(D.ev && D.ev.out && D.ev.out.includes(i)); let L = D.occ[i] = D.occ[i].filter(p => !p.mv || p.mv.k !== 'out'); L.forEach(p => { p.mv = null; }); if (!o.riders.length) return;
@@ -360,7 +360,7 @@ function riderAt(p) { // 지금 위치와 동작. 없으면 null
   p.mv = null; return p; }
 const inside = p => !p.mv || (p.mv.k === 'out' ? D.mt < p.mv.cross : p.mv.k === 'in' ? D.mt >= p.mv.t0 : true);
 const aboard = i => D.occ && D.occ[i] ? D.occ[i].filter(inside).length : 0, leftOn = () => D.occ ? D.occ.reduce((a, L, i) => a + aboard(i), 0) : 0;
-const fullOf = i => { const o = GLX.model.own[i]; return o && o.riders.length ? aboard(i) / o.riders.length : D.ld ?? .5; }; // 그 칸에 실제로 탄 만큼
+const fullOf = i => { const o = GLX.model.own[i]; return o && o.riders.length ? fillF(o, aboard(i)) : D.ld ?? .5; }; // 그 칸에 실제로 탄 만큼
 const loadName = i => atEnd() ? (aboard(i) ? '내리는 중' : '모두 내림') : D.shut === i ? '이용 중지' : crowdName(D.st === 'run' || D.openT > 9 ? fullOf(i) : D.ld ?? .5, D.r.main);
 const X_cl = () => D.sp.L / D.sp.cars;
 function platPos() { // 승강장 시점: 서 있는 역이거나 곧 들어갈 역

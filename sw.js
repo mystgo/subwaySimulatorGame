@@ -1,7 +1,7 @@
 // 설치와 오프라인 실행. 코드와 노선 자료는 새 것을 먼저 받고, 용량이 큰 그림은 저장해 둔 것을 쓴다.
 // assets/ 안의 파일을 바꾸면 BIG의 번호를 올린다.
 const APP = 'krs-app', BIG = 'krs-big-5';
-const SHELL = ['./', 'style.css', 'sim.js', 'gfx.js', 'world.js', 'dress.js', 'town.js', 'noses.js', 'way.js', 'life.js', 'event.js', 'fault.js', 'mission.js', 'sound.js', 'trains.js', 'drive.js', 'dash.js', 'console.js', 'desk.js', 'cab.js', 'guide.js', 'radio.js', 'ui.js', 'pwa.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const SHELL = ['./', 'style.css', 'sim.js', 'gfx.js', 'world.js', 'dress.js', 'town.js', 'street.js', 'noses.js', 'way.js', 'life.js', 'event.js', 'fault.js', 'mission.js', 'sound.js', 'trains.js', 'drive.js', 'dash.js', 'console.js', 'desk.js', 'cab.js', 'guide.js', 'radio.js', 'ui.js', 'pwa.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const isBig = u => /\/(assets|voice|run|town)\/|three\.min\.js$/.test(u.pathname) || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
