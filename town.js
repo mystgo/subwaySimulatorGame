@@ -1,6 +1,7 @@
 // 선로 둘레의 실제 건물·도로·강·숲과 땅의 높낮이 (town/1/, tools/town이 지도에서 만든다). 자료가 아직 안 온 곳은 scenery()가 대신 그린다
 const TWD = 'town/1/', TWS = 10000, TWL = [-330, -250, -185, -135, -100, -74, -54, -42, -30, -12, 12, 30, 42, 54, 74, 100, 135, 185, 250, 330], TWZ = TWL.length;
 const twT = new Map(); // 칸 → {st, 기록들}
+const twG = new Map(); // 묶음 파일
 let twIdx = null, twH = null;
 const twBytes = s => { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
 function twRead(b) { let p = 0; const u = () => { let v = 0, s = 0, c; do { c = b[p++]; v += (c & 127) * 2 ** s; s += 7; } while (c & 128); return v; }, z = () => { const v = u(); return v & 1 ? -(v + 1) / 2 : v / 2; }; return { u, z }; }
@@ -14,7 +15,7 @@ function twParse(key) {
   return t;
 }
 const twOpen = async () => { if (twIdx) return; if (!await twScript('hills.js') || !window.KHILL) return; const K = window.KHILL; twIdx = new Set(K.t); twH = { x: K.x, y: K.y, n: K.n, m: K.m, h: twGridRead(twRead(twBytes(K.d)), K.n * K.m), c: new Uint8Array(K.n * K.m) }; if (K.c) { const R = twRead(twBytes(K.c)); for (let n = R.u(), q = 0; n--;) { const v = R.u(), l = Math.floor(v / 4); twH.c.fill(v % 4, q, q += l); } } K.d = K.c = null; };
-const twTile = key => { let t = twT.get(key); if (t) return t.go; t = { st: 0 }; t.go = twScript(key + '.js').then(ok => { t.d = ok ? twParse(key) : null; t.st = t.d ? 2 : 1; if (!t.d) twT.delete(key); }); twT.set(key, t); return t.go; };
+const twTile = key => { let t = twT.get(key); if (t) return t.go; t = { st: 0 }; { const [i, j] = key.split('_').map(v => Math.floor(v / 4)), f = `g${i}_${j}.js`; t.go = (twG.get(f) || twG.set(f, twScript(f).then(ok => (ok || twG.delete(f), ok))).get(f)).then(ok => { t.d = ok ? twParse(key) : null; t.st = t.d ? 2 : 1; if (!t.d) twT.delete(key); }); } twT.set(key, t); return t.go; };
 // 땅 높이(m). 자료가 없으면 null
 const twDem = (x, y) => { const i = Math.floor(x / TWS), j = Math.floor(y / TWS), t = twT.get(i + '_' + j); if (!t || !t.d) return null; const u = (x - i * TWS) / 100, v = (y - j * TWS) / 100, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, H = t.d.h, q = a * 101 + b, p = H[q], r = H[q + 1], s = H[q + 101], w = H[q + 102]; if (!p || !r || !s || !w) return null; return (p * (1 - g) + r * g) * (1 - f) + (s * (1 - g) + w * g) * f - 1; };
 const twCls = (x, y) => { const i = Math.floor(x / TWS), j = Math.floor(y / TWS), t = twT.get(i + '_' + j); return t && t.d ? t.d.cl[Math.floor((x - i * TWS) / 50) * 200 + Math.floor((y - j * TWS) / 50)] : 0; };

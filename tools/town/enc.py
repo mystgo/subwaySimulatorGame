@@ -128,3 +128,8 @@ if len(sys.argv) > 7:
     G2 = np.zeros(q.shape, np.uint8); G2[a, b] = c; f = G2.ravel(); e = np.flatnonzero(np.diff(f)) + 1; e = np.r_[0, e, len(f)]; o = bytearray(); vi(o, len(e) - 1)
     for p, w in zip(e[:-1], e[1:]): vi(o, int(w - p) * 4 + int(f[p]))
     s = open(f'{OUT}/hills.js').read()[:-2] + ',c:"%s"};' % base64.b64encode(bytes(o)).decode(); open(f'{OUT}/hills.js', 'w').write(s); print('먼 땅', np.bincount(c), len(s) // 1000, 'KB')
+# 40km 묶음으로 합친다
+G3 = collections.defaultdict(str)
+for i, j in sorted(T): p = f'{OUT}/{i}_{j}.js'; G3[i // 4, j // 4] += open(p).read() + '\n'; os.remove(p)
+for (i, j), s in G3.items(): open(f'{OUT}/g{i}_{j}.js', 'w').write(s)
+print('묶음', len(G3), max(map(len, G3.values())))
