@@ -2,7 +2,7 @@
 import json,base64,glob,os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 J=lambda f:json.dumps(json.load(open(f)),ensure_ascii=False,separators=(',',':')).replace('\u2028','').replace('\u2029','')
-open('data.js','w').write('window.KRS={"map.json":'+J('map.json')+',"routes.json":'+J('routes.json')+',"timetable.json":'+J('timetable.json')+'};')
+open('data.js','w').write('window.KRS={"map.json":'+J('map.json')+',"routes.json":'+J('routes.json')+',"timetable.json":'+J('timetable.json')+',"names.json":'+J('names.json')+'};')
 import re
 fs=sorted([f for f in glob.glob('assets/*.webp') if not re.search(r'/p[23]\d\.webp$',f)],key=os.path.getsize,reverse=True);B=[[],[],[]];z=[0]*3
 for f in fs:

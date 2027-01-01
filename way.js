@@ -8,7 +8,7 @@ const benchAt = (T, s, d) => !exitsOf(T, s).some(e => d + 3.3 > e - .8 && d - 3.
 const stationAt = (T, d) => { const A = T.all; let a = 0, b = A.length - 1; while (b - a > 1) { const m = a + b >> 1; if (A[m].d <= d) a = m; else b = m; } return Math.abs(A[b].d - d) < Math.abs(A[a].d - d) ? A[b] : A[a]; };
 function obstacles(T, s) {
   if (s.obs) return s.obs; const e0 = T.g2 + 1.62, tun = Fat(T, s.d) === 1, W = wallOf(T, s), L0 = s.d - T.r.sp.L / 2, a = s.d - s.half, b = s.d + s.half, R = [], X = (step, off, fn) => { for (let j = Math.ceil((a - L0 - off) / step); L0 + off + j * step < b; j++) fn(L0 + off + j * step, j); }, add = (d1, d2, l1, l2, way) => R.push({ d1, d2, l1, l2, way });
-  if (tun) X(10, 7.5, d => add(d - .33, d + .33, e0 + 3.02, e0 + 3.68)); else X(10, 0, d => add(d - .28, d + .28, e0 + 1.82, e0 + 2.38));
+  if (tun) X(10, 7.5, d => add(d - .33, d + .33, e0 + 3.02, e0 + 3.68)); else { const h = typeof HALL !== 'undefined' && HALL[s.n], l = h ? e0 + 2.3 : dressCol(s, e0); X(10, h ? 0 : 7.5, d => add(d - .28, d + .28, l - .28, l + .28)); }
   const S = stairOf(tun), x = stairLat(T, s, tun); for (const e of exitsOf(T, s)) add(e - .15, e + S.len + .35, x - S.w / 2 - .1, (tun ? W : e0 + 4.2) + 1, 1);
   const pp = s.pass && T.r.main ? 3 : 1; X(20, 12.5, (d, j) => { if (!((j + 90) % pp) && benchAt(T, s, d)) add(d - 2.95, d + 3.15, tun ? W - .85 : e0 + 3.17, (tun ? W : e0 + 4.2) + 1); });
   return s.obs = { R, lo: e0 + 1, hi: tun ? W - .32 : e0 + 3.9, a: a + .6, b: b - .6 }; }
