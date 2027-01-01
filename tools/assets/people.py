@@ -25,6 +25,14 @@ while M.modifiers[0].name!='d': bpy.ops.object.modifier_move_up(modifier='d')
 bpy.ops.object.modifier_apply(modifier='d')
 me=M.data; me.calc_loop_triangles(); uv=me.uv_layers[0].data; MW=M.matrix_world; N3=MW.to_3x3().normalized(); cn=me.corner_normals
 pre=[f for f in os.listdir('rb') if f.endswith('_color.tga') and f[:4]==me.materials[0].name[:4]]
+def atlas(out):
+    im=Image.new('RGBA',(1152,768),(128,110,100,255))
+    for s,k in ((0,'body'),(1,'head'),(2,'opacity')):
+        f=[q for q in pre if k in q]
+        if not f: continue
+        t=Image.open('rb/'+f[0]); t=t.convert('RGBA') if s==2 else t.convert('RGB').convert('RGBA'); x,y,w,h={0:(0,0,768,768),1:(768,0,384,384),2:(768,384,384,384)}[s]; im.paste(t.resize((w,h),Image.LANCZOS),(x,y))
+    im.save(out,quality=84,method=6)
+if LOD>2000: atlas('ppl/'+name+'.webp')
 def slot(n): return 0 if 'body' in n else 1 if 'head' in n else 2
 sl=[slot(x.name) for x in me.materials]; RECT={0:(0,0,768,768),1:(768,0,384,384),2:(768,384,384,384)}
 key={};P=[];Nn=[];U=[];J=[];Wt=[];I=[]; order=sorted(me.loop_triangles,key=lambda t:sl[t.material_index]); nsol=0

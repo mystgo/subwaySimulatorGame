@@ -175,7 +175,7 @@ const Snd = { vs: [],
   mute(b) { this.on = !b; if (this.m) this.m.gain.value = b ? 0 : .5; if (b) this.hush(); }, stop() { if (this.c) this.c.suspend(); this.hush(); }
 };
 
-document.addEventListener('visibilitychange', () => { if (Snd.c) document.hidden ? Snd.c.suspend() : D && Snd.c.resume(); }); // 화면을 벗어나면 마지막 소리가 이어지지 않게 멈춘다
+document.addEventListener('visibilitychange', () => { if (Snd.c) document.hidden ? Snd.c.suspend() : D && D.hold !== 'pause' && Snd.c.resume(); if (document.hidden && D && !D.lesson) pauseOn(1); }); // 화면을 벗어나면 마지막 소리가 이어지지 않게 멈춘다
 // ---------- 운행 ----------
 let threeP; const loadThree = () => threeP || (threeP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'three.min.js'; s.onload = ok; s.onerror = () => { threeP = null; no(new Error('three')); }; document.head.append(s); }));
 async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null, res = null, form = null, evm = null }) {
@@ -191,7 +191,7 @@ async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[d
 }
 function clearWorld() { if (!GLX) return; dropYard(); fltClear(); for (const g of GLX.chunks.values()) dropChunk(g); GLX.chunks.clear(); for (const k in GLX.trains) for (const s of [GLX.trains[k].own, ...GLX.trains[k].other]) s.forEach(o => o.visible = false); }
 function dropChunk(g) { GLX.root.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); }
-function endDrive() { if (!D) return; D = null; endHold(); Snd.stop(); clearWorld(); $('#drive').hidden = true; resizeMap(); }
+function endDrive() { if (!D) return; D = null; $('#pause').hidden = true; endHold(); Snd.stop(); clearWorld(); $('#drive').hidden = true; resizeMap(); }
 const target = () => D.T.stn[D.i + 1].d + D.sp.L / 2;
 function planLeg() { // 이 구간의 목표 속도 곡선과 계획 시간
   if (D.i >= D.to) return; const { T, sp } = D, i0 = Math.floor((D.d + EXT) / STEP), S = target(), i1 = Math.ceil((S + EXT) / STEP), n = i1 - i0 + 1, V = new Float64Array(n), b = sp.b * .55; D.p0 = i0;
@@ -246,7 +246,7 @@ function step(dt) {
   if (rem < -sp.L) { D.log.push({ n: T.stn[D.i + 1].n, e: null, late: 0, sc: 0 }); D.i++; if (D.i >= D.to) return finishDrive(); say(`${T.stn[D.i].n}을 통과해 버렸습니다. 0점`, false); D.due = D.t + 60; planLeg(); D.due = D.t + D.plan; }
 }
 function frame(now) {
-  if (!D) return; let el = Math.min(.1, (now - D.last) / 1000); D.last = now;
+  if (!D) return; let el = Math.min(.1, (now - D.last) / 1000); D.last = now; if (D.hold === 'pause') el = 0;
   if (D.fast > 1 && !D.auto && D.i < D.to && (D.st !== 'run' || target() - D.d < (D.r.main ? 5000 : 500))) D.fast = 1;
   let q = D.hold ? 0 : el * (D.auto || D.st === 'run' ? D.fast : 1); while (q > 0 && D) { const h = Math.min(.05, q); step(h); q -= h; } if (!D) return;
   D.msgT -= el; if (D.msgT < 0) D.msg = '';
@@ -332,7 +332,7 @@ function planStop(first) { // 이번 역에서 누가 내리고, 누가 빈자�
     if (out1) return;
     if (!main) for (const v of freed) { if (Math.random() > .75) continue; const p = L.filter(q => !q.mv && q.stand !== 'sit' && Math.abs(q.z - v.z) < 2.6).sort((a, b) => Math.abs(a.z - v.z) - Math.abs(b.z - v.z))[0]; if (!p) continue; const a = spotOf(p), A = frontOf(p); used.delete(p.sl); used.add(v.sl); take(p, v.sl); const F = frontOf(p), c = mid(F[0]); p.mv = { k: 'shift', a, Q: [A, [c, A[1]], [c, F[1]], F], up: .15, t0: v.mv.t0 + 1.5 + Math.random() }; }
     const nb = n1 - (n0 - gone), free = o.riders.filter(q => !used.has(q) && !inZone(i, q)).slice(0, Math.max(0, nb)).sort((a, b) => Math.abs(near(b.z) - b.z) - Math.abs(near(a.z) - a.z)); // 먼 자리로 갈 사람이 먼저 탄다
-    for (const sl of free) { const z = near(sl.z), k = line.get(z) || { t: first ? .3 : 2, n: 0 }, tb = k.t + gap; if (tb > lim) continue; line.set(z, { t: tb, n: k.n + 1 }); const p = { ...sl, clip: null, c: Math.floor(Math.random() * 14), q: Math.random(), s: .93 + Math.random() * .05 }; take(p, sl); p.dr = p.stand === 'sit' && lateNight() && Math.random() < .06; const F = frontOf(p), c = mid(F[0]), w = z + (k.n % 2 - .5) * .5; p.mv = { k: 'in', Q: [[s * 1.75, w], [c, w], [c, F[1]], F], up: 0, t0: t + tb }; L.push(p); } });
+    for (const sl of free) { const z = near(sl.z), k = line.get(z) || { t: first ? .3 : 2, n: 0 }, tb = k.t + gap; if (tb > lim) continue; line.set(z, { t: tb, n: k.n + 1 }); const p = { ...sl, clip: null, c: pax(), q: Math.random(), s: .93 + Math.random() * .05 }; take(p, sl); p.dr = p.stand === 'sit' && lateNight() && Math.random() < .06; const F = frontOf(p), c = mid(F[0]), w = z + (k.n % 2 - .5) * .5; p.mv = { k: 'in', Q: [[s * 1.75, w], [c, w], [c, F[1]], F], up: 0, t0: t + tb }; L.push(p); } });
   D.occ.forEach(L => pairUp(L)); if (last) D.wait = Math.max(3, Math.min(30, mx + 1)); }
 function onPlatform(O, t, p) { const side = D.T.side; for (let i = 0; i < O.length - 1; i++) { const a = O[i], b = O[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), T = l / WALK; if (l < .01) continue; if (t < T) { const f = t / T; return { d: a[0] + (b[0] - a[0]) * f, lat: side * (a[1] + (b[1] - a[1]) * f), y: a[2] + (b[2] - a[2]) * f, h: Math.atan2(side * (b[1] - a[1]), b[0] - a[0]), stand: 'walk' }; } t -= T; } if (O.gone) return null; const e = O[O.length - 1]; return { d: e[0], lat: side * e[1], y: e[2], h: 0, stand: 'phone' }; }
 function take(p, sl) { p.sl = sl; for (const k of ['x', 'z', 'r', 'y', 'stand']) p[k] = sl[k]; }

@@ -40,7 +40,7 @@ const GOAL = { // t 설명, v 지금 값, ok 이루었는지, bad 더는 이룰 
   noeb: { t: () => '비상 제동 쓰지 않기', v: s => s.eb ? `${s.eb}번 씀` : '', ok: s => !s.eb, bad: s => s.eb > 0 },
   nosp: { t: () => '제한 속도 지키기', v: s => s.over > .3 ? `${s.over.toFixed(0)}초 과속` : '', ok: s => s.over <= .3, bad: s => s.over > .3 },
   smooth: { t: () => '흔들림 없이 부드럽게', v: (s, a) => `흔들림 ${s.jerk.toFixed(1)} / ${a}`, ok: (s, a) => s.jerk <= a, bad: (s, a) => s.jerk > a },
-  time: { t: (a, m) => `${m && m.lim ? mmss(m.lim) : '정해진 시간'} 안에 도착`, v: (s, a, m) => m.lim ? s.t <= m.lim ? `${mmss(m.lim - s.t)} 남음` : `${Math.round(s.t - m.lim)}초 늦음` : '', ok: (s, a, m) => s.t <= m.lim, bad: (s, a, m) => s.t > m.lim },
+  time: { t: (a, m) => `${m && m.lim ? mmss(m.lim) : '정해진 시간'} 안에 도착`, v: (s, a, m) => (m.lim ? s.t <= m.lim ? `${mmss(m.lim - s.t)} 남음` : `${Math.round(s.t - m.lim)}초 늦음` : '') + (m.off >= 1 ? ` · 돌발 처리 ${mmss(m.off)} 제외` : ''), ok: (s, a, m) => s.t <= m.lim, bad: (s, a, m) => s.t > m.lim },
   score: { t: a => `평균 ${a}점 이상`, v: s => s.n ? `평균 ${Math.round(s.sc)}점` : '', ok: (s, a) => s.sc >= a },
   ev: { t: () => '돌발상황 바르게 처리하기', v: s => s.miss ? '제대로 처리하지 못함' : s.done ? `${s.done}건 처리` : '', ok: s => !s.miss, bad: s => s.miss > 0 },
   power: { t: a => `전기를 기준의 ${a}% 이하로 쓰기`, v: s => `${Math.round(s.pw)}% 씀`, ok: (s, a) => s.pw <= a, bad: (s, a) => s.pw > a },
@@ -50,16 +50,25 @@ function misStat(m, L, live) { // 지금까지의 기록을 모은다
   if (live) { o.eb += D.eb; o.over += D.over; o.jerk += D.jerk; } return o; }
 function misInit(m) { // 기준 시간과 기준 전력: 제한 속도에 맞춰 달리는 이상적인 운전
   const i0 = D.i, d0 = D.d; let par = 20, ref = 0; for (let j = D.from; j < D.to; j++) { D.i = j; D.d = D.T.stn[j].d + D.sp.L / 2; planLeg(); par += D.plan + (j > D.from ? Math.min(D.sp.dwell, D.r.main ? 25 : 15) + 8 : 0); let v = 0; for (const p of D.prof) { if (p > v) ref += (p * p - v * v) / 2; v = p; } ref += D.prof.length * STEP * .012; } D.i = i0; D.d = d0; planLeg();
-  const tg = m.g.find(g => g[0] === 'time'); const q = D.mi.res || { t: 0, en: 0, top: 0 }; Object.assign(D.mi, { ref, t: q.t, en: q.en, top: q.top, t0: D.t - q.t, lim: tg ? Math.round(par * tg[1] / 5) * 5 : 0, talked: -1 }); }
+  const tg = m.g.find(g => g[0] === 'time'); const q = D.mi.res || { t: 0, en: 0, top: 0 }; Object.assign(D.mi, { ref, t: q.t, en: q.en, top: q.top, off: q.off || 0, t0: D.t - q.t, lim: tg ? Math.round(par * tg[1] / 5) * 5 : 0, talked: -1 }); }
 function misSlow(T, m, from, L) { // 임시 서행 구간
   for (const [j, a, b, v] of m.slow || []) { const p = T.stn[from + j].d, q = T.stn[from + j + 1].d; for (let d = p + (q - p) * a; d < p + (q - p) * b; d += STEP) { const i = Math.round((d + EXT) / STEP); T.L[i] = Math.min(T.L[i], v); } } }
-function misStep(dt) { const m = D.mi; if (D.st === 'dwell' && D.i >= D.to) { if (!m.aw) { misAward(m, D.log); misDrop(); } return; } if (m.ki !== D.i) { m.ki = D.i; misKeep(); } m.t = D.t - m.t0; m.top = Math.max(m.top, D.v * 3.6); if (D.n > 0 && D.st === 'run') m.en += D.v * accel(D.v, D.n) * dt; const j = D.i - D.from; if (D.st === 'run' && m.talked < j) { m.talked = j; const s = m.m.talk && m.m.talk[j]; if (s) { Snd.radio(); say('관제: ' + s, false); D.msgT = Math.max(8, D.msgT); } } }
+// 돌발상황을 처리하는 동안에는 미션 시계를 세운다. 처리하려고 줄이거나 선 뒤 다시 속도를 낼 때까지도 세지 않는다
+function emgBusy(dt) {
+  const e = D.ev && D.ev.st !== 'done' ? D.ev : null, X = D.fx, hurt = X && (X.pw < 1 || X.bk < 1 || X.drag > 0), run = D.st === 'run', held = e && (e.stop || e.dark || e.sl);
+  if (D.evx !== e) { D.evx = e; if (e) { e.bt = 0; e.j0 = D.jerk; e.o0 = D.over; e.vt = run ? D.v : 0; } }
+  if (!run) { D.rcv = 0; D.dwT = (D.dwT || 0) + dt; const b = !!(e || D.trap); if (b) { D.dep = Math.max(D.dep, D.t + 4); D.dwE = 1; } return (b || D.dwE && D.wait > 0) && D.dwT > Math.min(D.sp.dwell, D.r.main ? 25 : 15) + 8; } D.dwT = D.dwE = 0; // 평소 정차 시간은 세고, 넘긴 만큼만 뺀다
+  if (e) { e.bt += dt; if (held) { D.jerk = Math.min(D.jerk, e.j0 + .3); if (e.bt < 25) D.over = Math.min(D.over, e.o0); D.rcv = 60; D.rcvV = Math.max(e.vt, 8); return true; } if (e.bt < 20) return true; }
+  if (D.rcv > 0) { D.rcv -= dt; if (D.v > D.rcvV * .92 || D.n < 0 && D.v > 3) D.rcv = 0; D.due += dt; return true; }
+  return !!hurt && (D.hurtT = (D.hurtT || 0) + dt) % 1 < .5; // 고장 난 채로 천천히 가는 동안은 절반만 센다
+}
+function misStep(dt) { const m = D.mi; if (D.st === 'dwell' && D.i >= D.to) { if (!m.aw) { misAward(m, D.log); misDrop(); } return; } if (m.ki !== D.i) { m.ki = D.i; misKeep(); } if (m.frz = emgBusy(dt)) { m.t0 += dt; m.off = (m.off || 0) + dt; } m.t = D.t - m.t0; m.top = Math.max(m.top, D.v * 3.6); if (D.n > 0 && D.st === 'run') m.en += D.v * accel(D.v, D.n) * dt; const j = D.i - D.from; if (D.st === 'run' && m.talked < j) { m.talked = j; const s = m.m.talk && m.m.talk[j]; if (s) { Snd.radio(); say('관제: ' + s, false); D.msgT = Math.max(8, D.msgT); } } }
 function misEvent() { const m = D.mi.m, j = D.i - D.from, k = m.ev && m.ev[j]; D.nx = null; D.snag = !!(m.bag && m.bag.includes(j)); if (atEnd()) return; for (let i = 0; k && !D.nx && i < 8; i++) setEvent(k); }
 function misHud() {
   const el = $('#mis'), m = D && D.mi; el.hidden = !m || D.cam === 5; if (!m || el.hidden) return $('#drive').style.setProperty('--mh', '0px'); const s = misStat(m, D.log, 1), left = m.lim ? m.lim - m.t : null;
   if (m.open == null) m.open = innerWidth > 820 && innerHeight > 560; else if (!m.tch && m.t > 14 && innerWidth <= 820) m.open = false;
   const G = m.m.g.map(([k, a]) => { const g = GOAL[k], bad = g.bad && g.bad(s, a, m), good = !bad && (k === 'vmax' && g.ok(s, a)); return `<li class="${bad ? 'bad' : good ? 'good' : ''}"><i>${bad ? '✕' : '★'}</i><span>${g.t(a, m)}<small>${g.v(s, a, m) || ''}</small></span></li>`; }), n = G.filter(x => !x.includes('class="bad"')).length;
-  const h = `<button aria-expanded="${m.open}"><b>${esc(m.m.t)}</b><span class="${left != null && left < 20 ? 'late' : ''}">${left == null ? '' : left >= 0 ? mmss(left) : '+' + mmss(-left)}</span><em>${'★'.repeat(n)}<u>${'★'.repeat(3 - n)}</u></em></button>${m.open ? `<ul>${G.join('')}</ul>` : ''}`; if (el._h !== h) { el.innerHTML = el._h = h; $('#drive').style.setProperty('--mh', el.offsetHeight + 8 + 'px'); } }
+  const h = `<button aria-expanded="${m.open}"><b>${esc(m.m.t)}</b><span class="${left != null && left < 20 ? 'late' : ''}">${left == null ? '' : left >= 0 ? mmss(left) : '+' + mmss(-left)}</span><em>${'★'.repeat(n)}<u>${'★'.repeat(3 - n)}</u></em></button>${m.frz && left != null ? '<p class="frz">돌발 처리 중 · 시간 멈춤</p>' : ''}${m.open ? `<ul>${G.join('')}</ul>` : ''}`; if (el._h !== h) { el.innerHTML = el._h = h; $('#drive').style.setProperty('--mh', el.offsetHeight + 8 + 'px'); } }
 $('#mis').onclick = e => { if (D && D.mi && e.target.closest('button')) { D.mi.open = !D.mi.open; D.mi.tch = 1; misHud(); } };
 // ---------- 고르기, 시작, 결과 ----------
 const misRoute = m => ROUTES.find(r => r.n === m.r), misFrom = (m, r) => { const T = r.tt[0]; return m.i0 ?? T.idx.findIndex((_, j) => tStop(r, 0, T, j) === m.from); };
@@ -82,7 +91,7 @@ function misAward(mi, L) { // 마지막 역에 도착하는 순간 별을 저장
   else mst.s[m.id] = (mst.s[m.id] || 0) | b; msave(); return mi.aw = { up: rankOf(stars()) !== rankOf(was) ? rankOf(stars()) : '', bonus }; }
 // 하던 미션: 앱이 닫히거나 새로 고쳐져도 마지막에 떠난 역부터 이어서 한다
 const RKEY = 'krs-mission-now', misDrop = () => { try { localStorage.removeItem(RKEY); } catch {} };
-function misKeep() { if (!D || !D.mi || D.mi.aw) return; const { m, t, en, top } = D.mi; try { localStorage.setItem(RKEY, JSON.stringify({ m, t, en, top, i: D.i, from: D.from, log: D.log, clock: D.t, at: Date.now() })); } catch {} }
+function misKeep() { if (!D || !D.mi || D.mi.aw) return; const { m, t, en, top, off } = D.mi; try { localStorage.setItem(RKEY, JSON.stringify({ m, t, en, top, off, i: D.i, from: D.from, log: D.log, clock: D.t, at: Date.now() })); } catch {} }
 const misLeft = () => { try { const q = JSON.parse(localStorage.getItem(RKEY)); if (q) q.m = ALLM.find(x => x.id === q.m.id) || q.m; return q && Date.now() - q.at < 864e5 && misRoute(q.m) && q.i < q.from + q.m.n ? q : null; } catch { return null; } };
 function misResult(r, L, mi) {
   const m = mi.m, s = misStat(mi, L), fail = misFail(m, s, L), ok = m.g.map(([k, a]) => !fail && GOAL[k].ok(s, a, mi)), n = ok.filter(Boolean).length, day = m.id === 'day';
