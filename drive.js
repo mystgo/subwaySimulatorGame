@@ -354,6 +354,6 @@ function platPos() { // 승강장 시점: 서 있는 역이거나 곧 들어갈 
   const T = D.T, h = D.sp.L / 2, near = D.st !== 'run' || D.i >= D.to ? D.i : D.d - (T.stn[D.i].d + h) < 260 ? D.i : D.i + 1; const s = T.stn[near], v = s.d + h - (D.r.main ? 34 : 24), e = exitsOf(T, s).find(e => v > e - 1.5 && v < e + 8.5); return e == null ? v : e - 1.6; } // 계단 벽 속에 서지 않는다
 const short = matchMedia('(max-height:560px)');
 function autoQuality(el) { // 느리면 해상도와 그림자를 낮춘다
-  const X = GLX; if (document.hidden) return; X.ft += el; if (++X.fn < 70) return; const m = X.ft / X.fn; X.ft = X.fn = 0; if (D.t0q == null) { D.t0q = 1; return; } if (m > .034 && X.q > 0) { X.q--; X.sun.shadow.mapSize.setScalar(X.q ? 1536 : 1024); if (X.sun.shadow.map) { X.sun.shadow.map.dispose(); X.sun.shadow.map = null; } resizeGL(); }
+  const X = GLX; if (document.hidden) return; X.ft += el; if (++X.fn < 70) return; const m = X.ft / X.fn; X.ft = X.fn = 0; if (D.t0q == null) { D.t0q = 1; return; } if (m > .034 && X.q > 0) { if (X.q === 1 && !X.noRf) { X.noRf = 1; return; } X.q--; X.sun.shadow.mapSize.setScalar(X.q ? 1536 : 1024); if (X.sun.shadow.map) { X.sun.shadow.map.dispose(); X.sun.shadow.map = null; } resizeGL(); }
 }
 function resizeGL() { if (!GLX || $('#drive').hidden) return; const w = innerWidth, h = innerHeight; GLX.ren.setPixelRatio(Math.min(devicePixelRatio || 1, [.85, 1.2, 1.5][GLX.q])); GLX.ren.setSize(w, h, false); GLX.cam.aspect = w / h; const dh = short.matches ? 0 : $('#desk').offsetHeight; GLX.cam.setViewOffset(w, h, 0, dh * .42, w, h); }
