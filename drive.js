@@ -230,7 +230,7 @@ const saveDrive = () => D && { r: D.r.id, dir: D.dir, from: D.i, to: D.to, clock
 function finishDrive() { const L = D.log, r = D.r, dir = D.dir, o = { trip: D.T.trip, wx: D.wx }, mi = D.mi; endDrive(); mi ? misResult(r, L, mi) : showResult(r, dir, L, o); }
 function step(dt) {
   const { sp, T } = D; D.t += dt; D.mt += dt; if (D.mi) misStep(dt);
-  if (D.st === 'run' && D.hud !== D.i && D.v > 7 && D.i < D.to && D.fast <= 2 && !(D.ev && D.ev.st !== 'done') && !D.rd && target() - D.d > (D.r.main ? 4500 : 560) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hud = D.i; Snd.depart(); } /* 출발한 뒤 행선지 방송 */
+  if (D.st === 'run' && !(D.i - D.hud < (D.r.main ? 3 : 6)) && D.v > 7 && D.i < D.to && D.fast <= 2 && !(D.ev && D.ev.st !== 'done') && !D.rd && target() - D.d > (D.r.main ? 4500 : 560) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hud = D.i; Snd.depart(); } /* 출발한 뒤 행선지 방송: 처음 한 번, 그 뒤로는 지하철 여섯 역, 기차 세 역마다 */
   if (D.st === 'dwell') { D.wait -= dt; D.v = 0; if (D.hur !== D.i && D.i < D.to && D.fast <= 2 && !(D.ev && D.ev.st !== 'done') && !D.trap && (D.i === D.from || D.r.main) && (D.i === D.from ? D.t >= D.dep - 18.5 : D.wait <= 6) && !(Snd.c && Snd.vt > Snd.c.currentTime)) { D.hur = D.i; Snd.plat(); } /* 출발 전 승강장 방송 */ if (D.auto && D.wait <= 0) { if (D.i >= D.to) return finishDrive(); if (D.t >= D.dep - 3) doorAction(); } return; }
   const S = target(), rem = S - D.d;
   if (D.st === 'back') { D.d -= Math.min(4, Math.max(.15, -rem * .4)) * dt; if (D.d <= S + .2) { D.st = 'run'; arrive(D.d - S); } return; }
