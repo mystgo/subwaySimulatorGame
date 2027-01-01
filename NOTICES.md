@@ -50,3 +50,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 - 둑, 옹벽, 길과 엇갈리는 곳: © OpenStreetMap 기여자, ODbL 1.0 (Geofabrik 한국 추출본)
 - 땅 높이: Copernicus DEM GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+## 선로 둘레의 건물, 도로, 산 (`town/`), 역 출구 (`exits.json`, `names.json`)
+
+- 건물·도로·물·땅 쓰임·출구·계단·승강장 번호: © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자, ODbL 1.0 (Geofabrik 한국 추출본). 이를 가공한 `town/`, `exits.json`도 ODbL 1.0을 따른다
+- OpenStreetMap에 없는 건물 윤곽: Overture Maps Foundation 2026-12-16 배포본의 East Asian Buildings (Shi Q. 외, [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931)), 모양을 단순하게 고침
+- 땅 높이와 산줄기: Copernicus DEM GLO-30 (위와 같은 저작권 표기)

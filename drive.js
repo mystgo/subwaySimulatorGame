@@ -28,8 +28,8 @@ function makeTrack(r, dir, trip = r.tt[dir]) {
   const T = { r, dir, n, X: sx, Y: sy, F, len: r.len };
   const every = r.s.map((_, j) => ({ n: stopName(r, dir, j), d: r.tt[dir].st[j] })), stopAt = new Set(trip.idx);
   T.g2 = r.main ? 2.3 : 2.05; T.s0 = r.main || LEFT.has(r.k) ? -1 : 1; T.trip = trip;
-  every.forEach((s, j) => { s.y = r.y && r.y[dir ? r.s.length - 1 - j : j]; }); T.stn = trip.idx.map(j => every[j]);
-  T.pass = [...every.filter((_, j) => !stopAt.has(j)), ...r.p.map(([n, d], j) => ({ n, d: dir ? r.len - d : d, y: r.y && r.y[r.s.length + j] }))].map(s => ({ ...s, pass: true })).sort((a, b) => a.d - b.d);
+  every.forEach((s, j) => { const q = dir ? r.s.length - 1 - j : j; s.y = r.y && r.y[q]; s.real = [r.e && r.e[q], r.b && r.b[q]]; }); T.stn = trip.idx.map(j => every[j]);
+  T.pass = [...every.filter((_, j) => !stopAt.has(j)), ...r.p.map(([n, d], j) => ({ n, d: dir ? r.len - d : d, y: r.y && r.y[r.s.length + j], real: [r.e && r.e[r.s.length + j], r.b && r.b[r.s.length + j]] }))].map(s => ({ ...s, pass: true })).sort((a, b) => a.d - b.d);
   T.all = [...T.stn, ...T.pass].sort((a, b) => a.d - b.d);
   // 역이 없는 중간 길이 교량은 강 위로 본다
   for (let i = 0; i < n;) { let k = i; while (k < n && F[k] === F[i]) k++; const L = (k - i) * STEP, d0 = i * STEP - EXT; if (F[i] === 2 && L > 160 && L < 2200 && !T.all.some(s => s.d > d0 - 100 && s.d < d0 + L + 100)) F.fill(3, i + 3, k - 3); i = k; }
@@ -194,11 +194,11 @@ let threeP; const loadThree = () => threeP || (threeP = new Promise((ok, no) => 
 async function startDrive({ r, dir, from, to, clock, auto = false, trip = r.tt[dir], wx = 'clear', lesson = false, mi = null, res = null, form = null, evm = null }) {
   $('#wait').hidden = false; const pct = f => { $('#wait b').textContent = Math.round(f * 100) + '%'; }; pct(0); await Promise.all([loadThree(), loadAssets(pct)]); await new Promise(q => setTimeout(q, 30)); await (document.fonts ? document.fonts.load('700 20px "IBM Plex Sans KR"', '역') : 0);
   $('#drive').hidden = false; $('#modal').hidden = true;
-  if (!GLX) initGL(); $('#wait').hidden = true;
-  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } setForm(r, form); clearWorld(); const T = makeTrack(r, dir, trip); if (mi) misSlow(T, mi, res ? res.from : from);
+  if (!GLX) initGL();
+  { const h = clock / 3600 % 24; GLX.night0 = h < 6.5 || h > 18.3 ? 1 : wx === 'clear' ? 0 : .5; } setForm(r, form); clearWorld(); const T = makeTrack(r, dir, trip); await twStart(T, T.stn[from].d); if (mi) misSlow(T, mi, res ? res.from : from);
   const sp = r.sp; D = { r, dir, T, sp, from, to, i: from, d: T.stn[from].d + sp.L / 2, v: 0, acc: 0, n: -5, st: 'dwell', wait: 8, t: clock, auto, fast: 1, cam: 0, log: [], jerk: 0, over: 0, eb: 0, shown: -1, wx, open: 1, openT: 0, shutT: 0, mt: 0, evm, bank: 0, pitch: 0, mi: mi && { m: mi, res }, wipe: 0, drops: [], warnT: 0, msg: '', msgT: 0, orbit: { a: .5, e: .22, z: 1 } };
   D.big = null; D.pv = null; D.pc = firstCar(); D.car = r.main ? 2 : Math.min(3, sp.cars - 1); D.dash = dashOf(r); { const e = $('#drive').style; e.setProperty('--dk', D.dash.d); e.setProperty('--ac', D.dash.a); e.setProperty('--c', r.c); } $('#drive').dataset.s = D.dash.s; cabFrame(r); $('#tools').classList.remove('open');
-  planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.${gset.look ? '' : gset.rd === 1 ? ' ' + dkSay() : ' 화면을 옆으로 밀면 운전실을 둘러볼 수 있습니다.'}`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
+  $('#wait').hidden = true; planLeg(); D.dep = D.t + 20; GLX.model = getTrain(r); yardPlan(T); resizeGL(); buildLever(); hud(true); say(`${lineName(r.k)}${trip.exp ? ' 급행' : ''} ${dest(r, dir, trip)} 열차입니다. 출입문을 닫고 출발하세요.${gset.look ? '' : gset.rd === 1 ? ' ' + dkSay() : ' 화면을 옆으로 밀면 운전실을 둘러볼 수 있습니다.'}`, false); Snd.setRain(WX[wx].wet); GLX.dark = undefined; Snd.vox('all'); Snd.vox(r.k);
   $('#lesson').hidden = true; if (!auto && !mi && (lesson || !gset.done)) { D.lesson = {}; if (lesson) gset.on = 1; } D.pip = mi ? false : gset.pip ?? !D.lesson; if (mi) { if (res) { D.from = res.from; D.log = res.log; } misInit(mi); } hud();
   $('#sign').style.setProperty('--c', r.c); D.last = performance.now();
 }
@@ -272,6 +272,7 @@ function render(el) {
   for (const [i, g] of X.chunks) if (i < c0 - 1 || i > c1 + 2) { dropChunk(g); X.chunks.delete(i); }
   const lo = Math.ceil((-EXT + 100) / CH), hi = Math.floor((T.len + EXT - 200) / CH);
   for (let i = Math.max(lo, c0); i <= Math.min(hi, c1); i++) if (!X.chunks.has(i) && (made < 1 || X.chunks.size < 6 || i < cz / CH + 3)) { const g = buildChunk(T, i); X.root.add(g); X.chunks.set(i, g); made++; X.sigDirty = 1; }
+  twStep(T, cz); if (T.tw && (X.twc = (X.twc || 0) + 1) % 30 === 0) { twWant(T, cz); for (const [i, g] of X.chunks) if (!g.userData.tw && i * CH > cz + 150 && twReady(T, i, 1)) { dropChunk(g); X.chunks.delete(i); break; } }
   for (const g of X.chunks.values()) g.position.set(g.userData.x - og.x, 0, -(g.userData.y - og.y));
   for (const [i, g] of X.chunks) { const z = Math.abs((i + .5) * CH - camD) - 50, lv = z < [30, 60, 90][X.q], tv = z < [60, 120, 220][X.q], u = g.userData; if (u.lv === lv && u.tv === tv) continue; u.lv = lv; u.tv = tv; for (const o of g.children) { if (o.userData.sl) o.geometry = lv ? X.sleeper : X.sleeper0; else if (o.userData.tu) o.visible = tv; } }
   // 출입문과 승객
@@ -299,7 +300,7 @@ function render(el) {
   else if (tile) { // 객실 CCTV: 천장 구석에서 내려다본다
     const o = M.own[tile.car], mid = tile.end === 1, e = tile.end === 2 ? 1 : -1; lcdScreen(); c.position.set(tile.end ? -.42 : .42, 3.02, mid ? M.cl * .02 : e * M.cl * (e > 0 && tile.car % unitLen() === 0 || e < 0 && tile.car % unitLen() === unitLen() - 1 ? .24 : .34)); const tg = new THREE.Vector3(-c.position.x * .6, 1.3, c.position.z - e * 4.6); o.localToWorld(c.position); o.localToWorld(tg); c.lookAt(tg); c.fov = innerWidth < innerHeight ? 84 : 74; evTile(c, o, tile); }
   else { c.position.copy(w(camD, S0 * (camTun ? TK(T, camD) - 3.4 : -TK(T, camD) - 4.4), camTun ? 2.8 : 2.3)); c.lookAt(w(D.d - 6, OT(T, D.d - 6), 2)); c.fov = clamp(70 - Math.abs(camD - D.d) * .16, 30, 70); }
-  { if (D.cam >= 4) nr = .08; else if (D.pv != null) nr = .3; if (c.near !== nr) { c.near = nr; if (X.tm) X.tm.gls.opacity = D.cam >= 4 ? .08 : .42; } } c.updateProjectionMatrix(); updateLight(el, D.cam >= 2 ? camTun : tun, camTun, c.position, og); moveTraffic(T, el, og); const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); if (D.cam === 0) f.set(og.dx, 0, -og.dy); updateWeather(el, D.cam >= 4 || (D.cam >= 2 ? camTun : tun), f, c.position);
+  { if (D.cam >= 4) nr = .08; else if (D.pv != null) nr = .3; if (c.near !== nr) { c.near = nr; if (X.tm) X.tm.gls.opacity = D.cam >= 4 ? .08 : .42; } } c.updateProjectionMatrix(); updateLight(el, D.cam >= 2 ? camTun : tun, camTun, c.position, og); moveTraffic(T, el, og); twHills(T, el, og, !camTun && X.dark < .98); const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); if (D.cam === 0) f.set(og.dx, 0, -og.dy); updateWeather(el, D.cam >= 4 || (D.cam >= 2 ? camTun : tun), f, c.position);
   fltLight(); propReset(); drawCrowd(T, og, c.position, sideAt(T, T.stn[D.i]), dw ? cur : -1); fltDraw(T, og); if (D.pv != null) { pipDraw(c); return; } renderPost(c, X.sunDir, X.night); if (tile) cctvDraw(tile); windshield(el, tun); autoQuality(el);
 }
 // ---------- 객실 CCTV ----------

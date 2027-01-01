@@ -86,3 +86,11 @@ function tunPillar(bx, x, d, e, j, Y0, line, C, ad) {
   if (k === 3) { const z = d - .33; bx('rlit', x, z, Y0 + .25, Y0 + 1.05, .5, .1, C(rgb(0xb9261f))); bx('rlit', x, z - .055, Y0 + .32, Y0 + .98, .42, .012, C(rgb(0xd23a30))); bx('glow', x, z - .03, Y0 + 1.12, Y0 + 1.2, .09, .06, [2.2, .2, .12]); }
   if (k === 2) for (const f of [-1, 1]) { const X = x + f * .62; bx('rlit', X, d, CEIL - .72, CEIL - .2, .08, .92, C([.03, .03, .035])); bx('glow', X + f * .045, d, CEIL - .67, CEIL - .25, .006, .84, [.25, .42, .72]); bx('rlit', X, d, CEIL - .2, CEIL, .04, .04, C([.2, .2, .2])); }
 }
+// 실제 출구 번호와 둘레 시설을 적은 안내판. 여러 계단에 나눠 적는다
+function exitReal(n, Q, k) {
+  const per = 3, pg = Math.ceil(Q.length / per), i = ((k % pg) + pg) % pg, L = Q.slice(i * per, i * per + per), F = '"IBM Plex Sans KR",sans-serif', m = dressMat('ex' + n + i, 768, 224, (g, a, b) => {
+    g.fillStyle = '#22272a'; g.fillRect(0, 0, a, b); g.fillStyle = '#f6c51c'; g.fillRect(0, 0, 232, b); g.fillStyle = '#14181a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 46px ${F}`; g.fillText('나가는 곳', 116, 84, 212); g.font = `600 34px ${F}`; g.fillText('Exit', 116, 144);
+    L.forEach(([no, t], j) => { const y = (j + .5) * b / L.length, h = Math.min(33, b / L.length * .42); g.fillStyle = '#f6c51c'; g.beginPath(); g.arc(288, y, h, 0, 7); g.fill(); g.fillStyle = '#14181a'; g.textAlign = 'center'; g.font = `700 ${h * (no.length > 2 ? .95 : 1.25)}px ${F}`; g.fillText(no, 288, y + 2); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = `600 44px ${F}`; g.fillText(t || no + '번 출구', 342, y + 2, 410); }); });
+  return boardOn(m, 2.4, .7, .08, 1);
+}
+const platNo = (no, to, col) => dressMat('pn' + no + to + col, 576, 184, (g, a, b) => { const F = '"IBM Plex Sans KR",sans-serif'; g.fillStyle = '#22272a'; g.fillRect(0, 0, a, b); g.fillStyle = col; g.fillRect(0, b - 14, a, 14); g.beginPath(); g.arc(88, 86, 62, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `700 88px ${F}`; g.fillText(no, 88, 92, 100); g.textAlign = 'left'; g.font = `600 36px ${F}`; g.fillStyle = '#f6c51c'; g.fillText('타는 곳', 176, 50); g.fillStyle = '#fff'; g.font = `700 54px ${F}`; g.fillText(to ? to + ' 방면' : '', 176, 114, 385); });

@@ -3,7 +3,7 @@
 const STU = { n: 20, len: 6, w: 2.1 }, STG = { n: 23, len: 6.9, w: 1.7 }; // 계단: 지하역, 지상역
 const stairOf = tun => tun ? STU : STG, stairLat = (T, s, tun) => tun ? wallOf(T, s) - 1.25 : T.g2 + 1.62 + 3.3;
 const wallOf = (T, s) => 9.6;
-const exitsOf = (T, s) => { if (s.ex) return s.ex; const L0 = s.d - T.r.sp.L / 2, tun = Fat(T, s.d) === 1, R = []; for (let j = -4; j < 8; j++) { const d = L0 + (tun ? 32 : 46.5) + 75 * j; if (d > s.d - s.half + 2 && d < s.d + s.half - (tun ? 6.5 : 8.5)) R.push(d); } return s.ex = R; };
+const exitsOf = (T, s) => { if (s.ex) return s.ex; const L0 = s.d - T.r.sp.L / 2, tun = Fat(T, s.d) === 1, R = []; if (s.real && s.real[0] && s.real[0].length) { /* 지도에 있는 실제 계단 자리 */ for (const a of (T.dir ? s.real[0].map(v => -v).reverse() : s.real[0])) { const d = s.d + a - 3; if (d > s.d - s.half + 2 && d < s.d + s.half - 8.5 && (!R.length || d - R[R.length - 1] > 17)) R.push(d); } if (R.length) return s.ex = R; } for (let j = -4; j < 8; j++) { const d = L0 + (tun ? 32 : 46.5) + 75 * j; if (d > s.d - s.half + 2 && d < s.d + s.half - (tun ? 6.5 : 8.5)) R.push(d); } return s.ex = R; };
 const benchAt = (T, s, d) => !exitsOf(T, s).some(e => d + 3.3 > e - .8 && d - 3.1 < e + 7.4); // 계단과 겹치는 자리에는 의자를 두지 않는다
 const stationAt = (T, d) => { const A = T.all; let a = 0, b = A.length - 1; while (b - a > 1) { const m = a + b >> 1; if (A[m].d <= d) a = m; else b = m; } return Math.abs(A[b].d - d) < Math.abs(A[a].d - d) ? A[b] : A[a]; };
 function obstacles(T, s) {
