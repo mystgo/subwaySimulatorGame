@@ -5,7 +5,7 @@ const SHELL = ['./', 'style.css', 'sim.js', 'gfx.js', 'world.js', 'noses.js', 'w
 const isBig = u => /\/(assets|voice|run)\/|three\.min\.js$/.test(u.pathname) || u.hostname === 'fonts.gstatic.com';
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('krs-') && k !== APP && k !== BIG).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('krs-') && k !== APP && k !== BIG).map(k => caches.delete(k)))).then(() => caches.open(BIG)).then(async c => { for (const q of await c.keys()) if (/\/voice\/(?!radio-|emg3)[^/]+$/.test(new URL(q.url).pathname)) await c.delete(q); /* 예전 안내 녹음 */ }).then(() => self.clients.claim())));
 self.addEventListener('message', e => { // 3D 자료를 마저 저장해 오프라인에서도 운전할 수 있게 한다
   if (!e.data || !e.data.save) return;
   e.waitUntil(caches.open(BIG).then(async c => { for (const u of e.data.save) if (!await c.match(u)) try { await c.add(u); } catch (err) { /* 다음에 다시 */ } }));
