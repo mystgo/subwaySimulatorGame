@@ -36,14 +36,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## 실제 열차 녹음 (`run/`)
 
-[Freesound](https://freesound.org)의 녹음에서 말소리와 안내 방송이 없는 구간만 잘라 낮은 소리를 줄이고 크기를 맞춘 것입니다. 2호선 정차 소리는 출발 소리를 거꾸로 튼 것입니다(`tools/rail_rec.py`).
+[Freesound](https://freesound.org)의 녹음에서 말소리와 안내 방송이 없는 구간만 잘라 낮은 소리를 줄이고 크기를 맞춘 것입니다(`tools/rail_rec.py`).
 
 - CC BY 4.0, kasparbossers: [1호선 855257](https://freesound.org/people/kasparbossers/sounds/855257/), [2호선 885706](https://freesound.org/people/kasparbossers/sounds/885706/), [5호선 855258](https://freesound.org/people/kasparbossers/sounds/855258/)
 - CC BY 4.0, ultradust: [4호선 167737](https://freesound.org/people/ultradust/sounds/167737/)
 - CC BY 4.0, caquet: 레일 이음매를 지나는 소리 [Inside Train Wagon 157492](https://freesound.org/people/caquet/sounds/157492/). 이음매를 지나는 순간만 잘라 바탕 소음을 덜어 냈습니다(`tools/joint_rec.py`)
-- CC BY 3.0, tweeterdj: [광주 지하철 29650](https://freesound.org/people/tweeterdj/sounds/29650/)
 - CC Sampling Plus 1.0, dorimcheon: [7호선 32872](https://freesound.org/people/dorimcheon/sounds/32872/)
-- CC0: MPooman [KTX 652702](https://freesound.org/people/MPooman/sounds/652702/), [8호선 663788](https://freesound.org/people/MPooman/sounds/663788/), dmsb11 [공항철도 727111](https://freesound.org/people/dmsb11/sounds/727111/), dikolson [서울 419485](https://freesound.org/people/dikolson/sounds/419485/), [419486](https://freesound.org/people/dikolson/sounds/419486/)
+- CC0: MPooman [KTX 652702](https://freesound.org/people/MPooman/sounds/652702/), [8호선 663788](https://freesound.org/people/MPooman/sounds/663788/), dikolson [서울 419485](https://freesound.org/people/dikolson/sounds/419485/), [419486](https://freesound.org/people/dikolson/sounds/419486/)
 
 무전 목소리(voice/radio-*.js)도 실제 사람의 목소리가 아니다. 관제와 "나"는 Qwen3-TTS로 글 설명만으로 새로 만든 가상의 목소리이고, 기관사는 Supertonic 3의 기본 목소리로 만들었다.
 

@@ -58,8 +58,8 @@ function cabFrame(r) { // 차종에 맞는 운전실을 만든다
   g.visible = false; X.scene.add(g); X.cab = { M: [...Object.values(M), ...dk.M], key: r.k + r.n, g, K, ex, kind, cv, rain, rg, wp, wx, dk, tt, lampM, gw, sill, t: 9, ...dress };
 }
 function cabTick(el, w, G, S0) { // 열차를 따라 움직이고 화면과 손잡이를 새로 그린다
-  const X = GLX, C = X.cab; if (!C) return; const on = D.cam === 0 && D.pv == null; C.g.visible = on; if (!on) return; const T = D.T, a = w(D.d - 1.2, G, 0), b = w(D.d + 3, S0 * TK(T, D.d + 3), 0);
-  C.g.position.copy(a); C.g.rotation.set(0, Math.atan2(a.x - b.x, a.z - b.z), 0); C.g.rotation.order = 'YXZ'; C.g.translateZ(dkReal() ? innerWidth < innerHeight ? -.36 : -.17 : innerWidth < innerHeight ? -.22 : 0);
+  const X = GLX, C = X.cab; if (!C) return; const on = D.cam === 0 && D.pv == null; C.g.visible = on; if (!on) return; const T = D.T, a = w(D.d - 1.2, G, 0), b = w(D.d + 3, OT(T, D.d + 3), 0);
+  C.g.position.copy(a); C.g.rotation.set(0, Math.atan2(a.x - b.x, a.z - b.z), 0); C.g.rotation.order = 'YXZ'; C.g.translateZ(dkReal() ? innerWidth < innerHeight ? -.36 : -.17 : innerWidth < innerHeight ? -.22 : short.matches ? .3 : 0);
   const n = D.eb1 ? -8 : D.n; C.nl = (C.nl ?? n) + (n - (C.nl ?? n)) * Math.min(1, el * 9); dkTick(C, el); const lit = D.rl === false ? .02 : X.night > .5 ? D.v > .3 ? .16 : .7 : .3; C.li = (C.li ?? lit) + (lit - (C.li ?? lit)) * Math.min(1, el * 1.6); C.lampM.color.setScalar(C.li * 1.6 + .2); const ei = X.night > .5 ? .9 + C.li * 2.4 : 2.4; if (X.envSt) for (const m of C.M) { if (!m.envMap) { m.envMap = X.envSt; m.needsUpdate = true; } m.envMapIntensity = ei; }
   cabSway(C, el); if ((C.t += el) > .25) { C.t = 0; cabScreens(C); }
 }
@@ -118,7 +118,7 @@ function cabDress({ g, fr, K, kind, ex, sill, top, F0, HY, zf, H, r, B, M, add, 
 }
 function cabSway(C, el) {
   const v = D.v, t = UN.uT.value, u = Math.min(1, v / 20), T = D.T, q = C.key, a0 = P(T, D.d), a1 = P(T, D.d + 20), cv = Math.asin(clamp(a0.dx * a1.dy - a0.dy * a1.dx, -1, 1)) / 20, tx = -clamp((D.acc || 0) * .16, -.3, .3), tz = clamp(cv * v * v * .12, -.3, .3), k = C.kv || (C.kv = [0, 0, 0, 0]), h = Math.min(.05, el); // 줄에 매단 추처럼: 가속하면 뒤로, 굽은 길에서는 바깥으로
-  k[1] += ((tx + Math.sin(t * 9.1) * .012 * u - k[0]) * 62 - k[1] * 1.7) * h; k[0] = clamp(k[0] + k[1] * h, -.5, .5); k[3] += ((tz + Math.sin(t * 7.3 + 1) * .03 * u - k[2]) * 62 - k[3] * 1.7) * h; k[2] = clamp(k[2] + k[3] * h, -.5, .5); q.rotation.set(-k[0], 0, k[2]);
+  k[1] += ((tx + Math.sin(t * 9.1) * .012 * u - k[0]) * 62 - k[1] * 1.7) * h; k[0] = clamp(k[0] + k[1] * h, -.5, .5); k[3] += ((tz + Math.sin(t * 7.3 + 1) * .03 * u - k[2]) * 62 - k[3] * 1.7) * h; k[2] = clamp(k[2] + k[3] * h, -.5, .5); q.visible = !short.matches; q.rotation.set(-k[0], 0, k[2]);
   const lim = limAt(T, D.d) / 3.6, s = D.eb1 || v > lim + .6 ? 2 : D.st === 'run' && v > lim - 1.2 ? 1 : 0; C.ats.forEach((m, i) => m.color.copy(m.userData.c).multiplyScalar(i === s && !(i === 2 && t % .6 > .35) ? 1 : .1));
   C.dust.opacity = GLX.night > .5 ? .35 : 1;
   const src = $('#pip canvas'), m = C.mon; if ((m.w = (m.w || 0) - el) < 0) { m.w = .25; const c = m.c.getContext('2d'); c.fillStyle = '#05090b'; c.fillRect(0, 0, 240, 160); if (pipOn() && src.width > 9) c.drawImage(src, 0, 0, 240, 160); else { c.fillStyle = '#7fb0a0'; c.font = '600 17px "IBM Plex Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('CCTV 대기', 120, 86); } c.fillStyle = '#fff'; c.font = '700 15px "IBM Plex Sans KR",sans-serif'; c.textAlign = 'left'; if (pipOn()) c.fillText(`${D.pc + 1}호차`, 8, 19); m.t.needsUpdate = true; }
