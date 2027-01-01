@@ -40,8 +40,11 @@ function makeTrack(r, dir, trip = r.tt[dir]) {
   T.all.forEach((s, q) => { for (let i = Math.floor((s.d - s.half + EXT) / STEP); i <= Math.ceil((s.d + s.half + EXT) / STEP); i++) if (i >= 0 && i < n) { T.W[i] = 9.6; T.ST[i] = q; if (F[i] === 3) F[i] = 2; } }); layYard(T, dir);
   // 도로·하천과 엇갈리는 곳(r.x): 1 철교 2 굴다리·지하차도 3 하천 철교 4 고가도로 5 육교. T.xs = {d, k, w, st 강철 거더}
   T.xs = []; for (let i = 0, x = r.x || []; i < x.length; i += 3) { const d = dir ? r.len - x[i] : x[i], k = x[i + 1], w = x[i + 2]; if (F[clamp(Math.round((d + EXT) / STEP), 0, n - 1)] === 0 && !(k > 3 && T.all.some(s => Math.abs(s.d - d) < s.half + w / 2 + 14))) T.xs.push({ d, k, w: Math.max(k > 3 ? 3 : 5, w), st: k === 1 || k === 3 || k === 2 && w >= 12 }); } T.xs.sort((a, b) => a.d - b.d);
-  // 지면 높이(교량 아래로 꺼짐)
-  let G = Float64Array.from(F, f => f > 1 ? -11 : -.75); T.G = box3(G, 2); T.xs = T.xs.filter(c => c.k > 3 || [-1, 0, 1].every(e => Math.abs(T.G[clamp(Math.round((c.d + e * c.w / 2 + EXT) / STEP), 0, n - 1)] + .75) < .05));
+  // 철로가 둘레 땅보다 높은 곳(r.u: 거리, 높이×10). 둑이나 옹벽 위를 달린다. T.H 높이, T.G 레일에서 잰 땅 높이(교량 아래로 꺼짐)
+  T.H = new Float32Array(n); if (r.u && r.u.length) for (let k = 0, z = 0, u = r.u; k < n; k++) { const d = clamp(k * STEP - EXT, 0, r.len); while (z + 4 < u.length && u[z + 2] <= d) z += 2; const f = clamp((d - u[z]) / (u[z + 2] - u[z]), 0, 1); T.H[dir ? n - 1 - k : k] = (u[z + 1] + (u[z + 3] - u[z + 1]) * f) / 10; }
+  for (let i = 0; i < n; i++) if (F[i] === 1 || T.H[i] < .3) T.H[i] = 0;
+  const G = new Float64Array(n); for (let i = 0; i < n;) { let k = i; while (k < n && (F[k] > 1) === (F[i] > 1)) k++; if (F[i] < 2) for (let j = i; j < k; j++) G[j] = -.75 - T.H[j]; else { const h = Math.max(T.H[i], T.H[k - 1]); G.fill((k - i) * STEP < 260 && h > 1.5 && F[i] !== 3 && F[(i + k) >> 1] !== 3 ? -.75 - Math.max(5.6, h) : -11, i, k); } i = k; } // 둑 사이 짧은 다리는 길 하나 높이
+  T.G = box3(G, 2); T.xs = T.xs.filter(c => c.k > 3 || [-1, 0, 1].every(e => { const i = clamp(Math.round((c.d + e * c.w / 2 + EXT) / STEP), 0, n - 1); return F[i] === 0 && Math.abs(T.G[i] + .75 + T.H[i]) < .6; }));
   // 도시화 정도
   T.U = new Float32Array(Math.ceil(n * STEP / CH) + 1);
   for (let c = 0; c < T.U.length; c++) { const i = Math.min(n - 1, c * CH / STEP), x = sx[i], y = sy[i]; let u = 0; for (const s of URB) { const q = 1 - Math.hypot(s.x - x, s.y - y) / s.r; if (q > 0) u += q * s.w; } T.U[c] = Math.min(1, u); }

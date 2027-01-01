@@ -46,3 +46,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - CC0: MPooman [KTX 652702](https://freesound.org/people/MPooman/sounds/652702/), [8호선 663788](https://freesound.org/people/MPooman/sounds/663788/), dmsb11 [공항철도 727111](https://freesound.org/people/dmsb11/sounds/727111/), dikolson [서울 419485](https://freesound.org/people/dikolson/sounds/419485/), [419486](https://freesound.org/people/dikolson/sounds/419486/)
 
 무전 목소리(voice/radio-*.js)도 실제 사람의 목소리가 아니다. 관제와 "나"는 Qwen3-TTS로 글 설명만으로 새로 만든 가상의 목소리이고, 기관사는 Supertonic 3의 기본 목소리로 만들었다.
+
+## 철로 높이
+
+- 둑, 옹벽, 길과 엇갈리는 곳: © OpenStreetMap 기여자, ODbL 1.0 (Geofabrik 한국 추출본)
+- 땅 높이: Copernicus DEM GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
