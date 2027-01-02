@@ -250,3 +250,5 @@ html,body{overscroll-behavior:none}
 @media(max-width:820px){#tools:not(.open) [data-a=pause] span{display:none}#tools:not(.open) [data-a=pause]{padding:0 12px;justify-content:center}}
 @media(max-width:380px){#warn{font-size:13px;padding:4px 8px}#pip{width:42vw}}
 #nt small{font-size:12px;font-weight:600;color:#cfe0e8}
+#radio.sm{padding:6px 10px 8px}#radio.sm .h button{min-height:36px}#radio.sm p{margin-top:4px;font-size:14px;line-height:1.35}#radio.sm .g{margin-top:6px;gap:5px}#radio.sm .g button{min-height:40px;font-size:13px;padding:3px 6px}
+@media(max-height:560px){#radio.sm{padding:4px 8px 6px}#radio.sm .h button{min-height:32px}#radio.sm .g button{min-height:38px}#radio.sm p{margin-top:2px;font-size:13px}#radio.sm .g{margin-top:4px;gap:4px}}
